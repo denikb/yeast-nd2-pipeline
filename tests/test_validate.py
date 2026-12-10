@@ -178,3 +178,17 @@ def test_few_but_not_zero_cells_still_fails():
     pdr5 = out[out["lower"].str.startswith("PDR5-red")]
     assert (pdr5.loc[pdr5["required"], "status"] == "FAIL").all()          # nucleus vs PDR5
     assert (pdr5.loc[~pdr5["required"], "status"] == "NOT MET").all()      # report-only pair
+
+
+def test_near_zero_ignores_not_expressing_sample():
+    # a clone with no signal (green ~1, background SD ~1) must not shrink the tolerance to ~0.1
+    df = pd.concat([_bg_table(31.0),
+                    _strain("G2 dark", "sample", "nucleus", "green", 0.5, green=1.0, red=0, bfp=300)],
+                   ignore_index=True)
+    nz, _ = validate.check_near_zero(df, CFG)
+    by = nz[nz["strain"] == "BY4741"].set_index("channel")
+    assert by.loc["green", "dimmest_sample"] == "G3 dim"
+    assert by.loc["green", "tolerance"] == pytest.approx(25.0, abs=0.5)
+    assert "G2 dark" in by.loc["green", "not_expressing_samples"]
+    assert by.loc["red", "not_expressing_samples"] == ""
+    assert (by["status"] == "PASS").all()

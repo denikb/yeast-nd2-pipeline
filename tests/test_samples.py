@@ -32,10 +32,15 @@ def fake_reader(names_by_file):
 def test_real_sheet_is_valid():
     df = samples.load_sample_sheet(ROOT / "samples.csv", CFG)
     assert len(df) == 56
-    assert set(df.loc[df.role == "sample", "well"]) == {"E1", "E2", "E3", "E4", "E5", "E6", "F1", "F2"}
+    # plate map: each group has 8 sample wells (constructs #1-#4, clones 1-2) in columns 1-6
+    expected = {"G1": "A1 A2 A3 A4 A5 A6 B1 B2", "G2": "C1 C2 C3 C4 C5 C6 D1 D2",
+                "G3": "E1 E2 E3 E4 E5 E6 F1 F2", "G4": "G1 G2 G3 G4 G5 G6 H1 H2"}
+    smp = df[df.role == "sample"]
+    for g, wells in expected.items():
+        assert set(smp.loc[smp.group == g, "well"]) == set(wells.split()), g
+    assert set(smp["group"]) == set(expected)
+    assert (df.loc[df.col == 7, "role"] == "other").all()        # column 7 is not on the plate map
     assert set(df.loc[df.role == "background", "strain"]) == {"BY4741", "YDK901-1"}
-    # BFP normalisation will key on role: only Group 3 may be 'sample'
-    assert (df.loc[df.role == "sample", "group"] == "G3").all()
 
 
 @pytest.mark.parametrize("name,expected", [
@@ -150,13 +155,13 @@ def test_sample_needs_group_and_promoter(tmp_path):
 
 
 def test_group_wells(tmp_path):
-    p = _sheet_with(tmp_path, {"A1": {**NEW_SAMPLE, "group": "G5"},
-                               "A2": {**NEW_SAMPLE, "group": "G5", "clone": "2"}})
+    p = _sheet_with(tmp_path, {"A7": {**NEW_SAMPLE, "group": "G5"},
+                               "B7": {**NEW_SAMPLE, "group": "G5", "clone": "2"}})
     sheet = samples.load_sample_sheet(p, CFG)
-    assert samples.groups(sheet) == ["G3", "G5"]
-    assert samples.group_wells(sheet, "G5", CFG, with_controls=False) == ["A1", "A2"]
+    assert samples.groups(sheet) == ["G1", "G2", "G3", "G4", "G5"]
+    assert samples.group_wells(sheet, "G5", CFG, with_controls=False) == ["A7", "B7"]
     with_ctrl = samples.group_wells(sheet, "G5", CFG)
-    assert {"A1", "A2", "H3", "H4", "D5", "B3"} <= set(with_ctrl)
-    assert not {"E1", "F1"} & set(with_ctrl)                # Group 3 samples not included
+    assert {"A7", "B7", "H3", "H4", "D5", "B3"} <= set(with_ctrl)
+    assert not {"E1", "F1", "A1"} & set(with_ctrl)          # other groups' samples not included
     with pytest.raises(samples.SampleSheetError, match="known"):
         samples.group_wells(sheet, "G9", CFG)

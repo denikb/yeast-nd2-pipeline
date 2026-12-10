@@ -130,6 +130,40 @@ def bfp_threshold(cells: pd.DataFrame, a: dict) -> float:
     return float(a["bfp_positive_sd"] * np.std(x, ddof=1))
 
 
+def expression_status(cells: pd.DataFrame, a: dict, group: str | None = None) -> pd.DataFrame:
+    """Per sample clone: is its own-colour signal distinguishable from the background
+    strains? Not expressing = median below expressing_sd x SD of the background
+    strains' single-cell values in that colour (abnormal-background fields excluded)."""
+    bg = cells[cells["strain"].isin(a["background_strains"])]
+    if "flag_bg_outlier" in bg:
+        bg = bg[~bg["flag_bg_outlier"].astype(bool)]
+    s = cells[cells["role"] == "sample"]
+    if group:
+        s = s[s["group"] == group]
+    rows = []
+    for (grp, construct, clone), d in s.groupby(["group", "construct", "clone"]):
+        ch = d["reporter_channel"].iloc[0]
+        x = bg[f"{ch}_mean"].dropna().to_numpy(float)
+        sd = float(np.std(x, ddof=1)) if len(x) > 1 else np.nan
+        thr = a["expressing_sd"] * sd
+        med = float(d[f"{ch}_mean"].median())
+        rows.append({"group": grp, "construct": construct, "clone": clone, "strain": d["strain"].iloc[0],
+                     "channel": ch, "n": len(d), "median": med, "background_sd": sd, "threshold": thr,
+                     "bfp_median": float(d["bfp_mean"].median()),
+                     "expressing": bool(med >= thr) if np.isfinite(thr) else True})
+    return pd.DataFrame(rows, columns=["group", "construct", "clone", "strain", "channel", "n", "median",
+                                       "background_sd", "threshold", "bfp_median", "expressing"])
+
+
+def _dark(a: dict) -> set:
+    """(group, construct, clone) of not-expressing clones; empty unless run_analysis set it."""
+    return a.get("not_expressing", set())
+
+
+def _is_dark(a: dict, grp, construct, clone) -> bool:
+    return (grp, construct, clone) in _dark(a)
+
+
 def metric_values(c: pd.DataFrame, ch: str, metric: str, a: dict) -> tuple[np.ndarray, int]:
     """Per-cell values of one metric; for bfp_ratio only TagBFP-positive cells.
     Returns (values, number of TagBFP-negative cells left out)."""
@@ -179,7 +213,8 @@ def expression_table(cells: pd.DataFrame, a: dict, rng: np.random.Generator,
                          "n_bfp_negative_excluded": n_neg,
                          "mean": est, "ci_low": lo, "ci_high": hi,
                          "median": float(np.median(x)) if len(x) else np.nan,
-                         "low_n": len(x) < a["min_cells_per_clone"]})
+                         "low_n": len(x) < a["min_cells_per_clone"],
+                         "expressing": not _is_dark(a, u["group"], u["construct"], u["clone"])})
     return pd.DataFrame(rows)
 
 
@@ -197,13 +232,21 @@ def clone_agreement(cells: pd.DataFrame, a: dict, rng: np.random.Generator,
                 for j in range(i + 1, len(clones)):
                     x, _ = metric_values(d[d["clone"] == clones[i]], ch, metric, a)
                     y, _ = metric_values(d[d["clone"] == clones[j]], ch, metric, a)
-                    r, lo, hi = boot([x, y], _ratio, a["bootstrap_n"], a["ci_level"], rng)
-                    disagree = (np.isfinite(lo) and (lo > 1 or hi < 1)
-                                and abs(r - 1) > a["clone_disagree_relative"])
+                    dark = [c for c in (clones[i], clones[j]) if _is_dark(a, grp, construct, c)]
+                    if dark:   # no signal: a ratio would divide by (or of) noise
+                        r = lo = hi = np.nan
+                        disagree = True
+                        note = "not expressing: " + ", ".join(f"#{c}" for c in dark)
+                    else:
+                        r, lo, hi = boot([x, y], _ratio, a["bootstrap_n"], a["ci_level"], rng)
+                        disagree = (np.isfinite(lo) and (lo > 1 or hi < 1)
+                                    and abs(r - 1) > a["clone_disagree_relative"])
+                        note = ""
                     rows.append({"group": grp, "construct": construct, "channel": ch,
                                  "metric": metric, "clone_a": clones[i], "clone_b": clones[j],
                                  "n_a": len(x), "n_b": len(y), "ratio_a_over_b": r,
-                                 "ci_low": lo, "ci_high": hi, "disagree": bool(disagree)})
+                                 "ci_low": lo, "ci_high": hi, "disagree": bool(disagree),
+                                 "note": note})
     return pd.DataFrame(rows)
 
 
@@ -225,18 +268,33 @@ def promoter_ratios(cells: pd.DataFrame, agree: pd.DataFrame, a: dict,
             base = {"group": grp, "channel": ch, "metric": metric,
                     "test_construct": test["construct"].iloc[0],
                     "reference_construct": ref["construct"].iloc[0]}
+            dark = ([f"{base['test_construct']} #{k}" for k in tc
+                     if _is_dark(a, grp, base["test_construct"], k)]
+                    + [f"{base['reference_construct']} #{k}" for k in rc
+                       if _is_dark(a, grp, base["reference_construct"], k)])
             for kt, xt in tc.items():
                 for kr, xr in rc.items():
-                    r, lo, hi = boot([xt, xr], _ratio, a["bootstrap_n"], a["ci_level"], rng)
+                    pair_dark = [n for n in (f"{base['test_construct']} #{kt}",
+                                             f"{base['reference_construct']} #{kr}") if n in dark]
+                    if pair_dark:
+                        r = lo = hi = np.nan
+                        st = "not expressing: " + ", ".join(pair_dark)
+                    else:
+                        r, lo, hi = boot([xt, xr], _ratio, a["bootstrap_n"], a["ci_level"], rng)
+                        st = ""
                     rows.append({**base, "level": "clone_pair", "test_clone": kt,
                                  "reference_clone": kr, "n_test": len(xt), "n_reference": len(xr),
-                                 "ratio": r, "ci_low": lo, "ci_high": hi, "status": ""})
+                                 "ratio": r, "ci_low": lo, "ci_high": hi, "status": st})
             ag = agree[(agree["group"] == grp) & (agree["metric"] == metric)
                        & agree["construct"].isin([base["test_construct"],
                                                   base["reference_construct"]])]
-            bad = ag[ag["disagree"]]
+            bad = (ag[ag["disagree"] & (ag["note"].fillna("") == "")] if "note" in ag
+                   else ag[ag["disagree"]])
             arrays = list(tc.values()) + list(rc.values())
-            if bad.empty:
+            if dark:
+                r = lo = hi = np.nan
+                status = "NOT POOLED: not expressing: " + ", ".join(dark)
+            elif bad.empty:
                 r, lo, hi = boot(arrays, _ratio_of_pooled(len(tc)), a["bootstrap_n"],
                                  a["ci_level"], rng)
                 status = "pooled (clones agree)"
@@ -265,24 +323,26 @@ def ladder_table(cells: pd.DataFrame, all_cells: pd.DataFrame, a: dict,
                                                   & (cells["reporter_channel"] == ch), "strain"].unique()
                              if s.split("-")[0] == gene)
             for s in strains:
-                entries.append(("ladder", rank, s, "", cells[cells["strain"] == s]))
+                entries.append(("ladder", rank, "control", s, "", cells[cells["strain"] == s]))
         smp = cells[(cells["role"] == "sample") & (cells["reporter_channel"] == ch)]
         if group:
             smp = smp[smp["group"] == group]
-        for (construct, clone), d in smp.groupby(["construct", "clone"]):
-            entries.append(("sample", np.nan, construct, clone, d))
+        # one entry per group's clone: the same construct name in two groups is two strains
+        for (grp, construct, clone), d in smp.groupby(["group", "construct", "clone"]):
+            entries.append(("sample", np.nan, grp, construct, clone, d))
         if not entries:
             continue
-        qc.assert_single_exposure_group(pd.concat([e[4] for e in entries])[f"{ch}_exposure_group"],
+        qc.assert_single_exposure_group(pd.concat([e[5] for e in entries])[f"{ch}_exposure_group"],
                                         f"ladder {ch}")
-        for kind, rank, name, clone, d in entries:
+        for kind, rank, grp, name, clone, d in entries:
             x = d[f"{ch}_integrated"].dropna().to_numpy(float)
             est, lo, hi = boot([x], np.mean, a["bootstrap_n"], a["ci_level"], rng)
-            strain_all = all_cells[(all_cells["strain"] == d["strain"].iloc[0])
+            strain_all = all_cells[all_cells["strain"].isin(d["strain"].unique())
                                    & all_cells["field_set"].isin(a["field_sets"])]
             if clone:
-                strain_all = strain_all[strain_all["clone"] == clone]
-            rows.append({"channel": ch, "kind": kind, "ladder_rank": rank, "name": name,
+                strain_all = strain_all[(strain_all["clone"] == clone) & (strain_all["group"] == grp)]
+            rows.append({"channel": ch, "kind": kind, "ladder_rank": rank, "group": grp, "name": name,
+                         "expressing": not (clone and _is_dark(a, grp, name, clone)),
                          "clone": clone, "unit": f"{name} #{clone}" if clone else name,
                          "n": len(x), "integrated_mean": est, "ci_low": lo, "ci_high": hi,
                          "n_saturated_excluded": int(strain_all["flag_saturated"].sum()),
@@ -314,12 +374,15 @@ def localisation_table(cells: pd.DataFrame, a: dict, rng: np.random.Generator,
         ch = u["reporter_channel"]
         c = unit_cells(cells, u)
         x = c[f"{ch}_nuc_fraction"].dropna().to_numpy(float)
-        est, lo, hi = boot([x], np.median, a["bootstrap_n"], a["ci_level"], rng)
+        expressing = not _is_dark(a, u["group"], u["construct"], u["clone"])
+        est, lo, hi = (boot([x], np.median, a["bootstrap_n"], a["ci_level"], rng) if expressing
+                       else (np.nan, np.nan, np.nan))   # no signal to localise
         exp_loc = c["expected_localisation"].iloc[0] if len(c) else ""
         rows.append({"role": u["role"], "group": u["group"], "unit": unit_label(u),
                      "strain": u["strain"], "construct": u["construct"], "clone": u["clone"],
                      "channel": ch, "expected_localisation": exp_loc, "n": len(x),
-                     "nuc_fraction_median": est, "ci_low": lo, "ci_high": hi})
+                     "nuc_fraction_median": est, "ci_low": lo, "ci_high": hi,
+                     "expressing": expressing})
     t = pd.DataFrame(rows)
     if t.empty:
         return t
@@ -332,6 +395,9 @@ def localisation_table(cells: pd.DataFrame, a: dict, rng: np.random.Generator,
             continue
         for i, r in t[(t["channel"] == ch) & (t["role"] == "sample")].iterrows():
             m = r["nuc_fraction_median"]
+            if not r["expressing"]:
+                t.loc[i, "bracket"] = "not expressing: no signal to localise"
+                continue
             if m > non.max() and m >= nuc.min():
                 b = "within/above nuclear references"
             elif m > non.max():
@@ -418,8 +484,12 @@ def noise_table(cells: pd.DataFrame, a: dict, rng: np.random.Generator,
             if metric == "bfp_ratio" and u["role"] != "sample":
                 continue
             x, n_neg = metric_values(c, ch, metric, a)
-            v, vlo, vhi = boot([x], cv, a["bootstrap_n"], a["ci_level"], rng)
-            v2, v2lo, v2hi = boot([x], cv2, a["bootstrap_n"], a["ci_level"], rng)
+            expressing = not _is_dark(a, u["group"], u["construct"], u["clone"])
+            if expressing:
+                v, vlo, vhi = boot([x], cv, a["bootstrap_n"], a["ci_level"], rng)
+                v2, v2lo, v2hi = boot([x], cv2, a["bootstrap_n"], a["ci_level"], rng)
+            else:      # CV of a signal at background level measures the background, not the promoter
+                v = vlo = vhi = v2 = v2lo = v2hi = np.nan
             rows.append({"role": u["role"], "group": u["group"], "unit": unit_label(u),
                          "strain": u["strain"], "construct": u["construct"],
                          "promoter": u["promoter"], "clone": u["clone"], "channel": ch,
@@ -429,7 +499,8 @@ def noise_table(cells: pd.DataFrame, a: dict, rng: np.random.Generator,
                          "cv2": v2, "cv2_ci_low": v2lo, "cv2_ci_high": v2hi,
                          "n_nonpositive": int((x <= 0).sum()),
                          "n_bfp_negative_excluded": n_neg,
-                         "low_n": len(x) < a["min_cells_per_clone"]})
+                         "low_n": len(x) < a["min_cells_per_clone"],
+                         "expressing": expressing})
     return pd.DataFrame(rows)
 
 
@@ -449,12 +520,28 @@ def summary_text(t: dict[str, pd.DataFrame], a: dict) -> list[str]:
     L.append(f"All CIs: {pct} bootstrap, cells resampled within clone. "
              f"LOW_N = fewer than {a['min_cells_per_clone']} cells.")
     L.append(f"BFP-normalised values use TagBFP-positive cells only (bfp_mean >= {thr:.1f}, "
-             f"= {a['bfp_positive_sd']:g} SD of the background strains' BFP).\n")
+             f"= {a['bfp_positive_sd']:g} SD of the background strains' BFP).")
+    st = t.get("expression_status", pd.DataFrame())
+    dark = st[~st["expressing"].astype(bool)] if len(st) else st
+    L.append(f"NOT EXPRESSING = clone median below {a['expressing_sd']:g} SD of the background strains "
+             "in its colour; left out of ratios, clone agreement, noise and localisation.")
+    if len(dark):
+        for _, r in dark.iterrows():
+            L.append(f"   !! NOT EXPRESSING  {r['group']} {r['construct']} #{r['clone']} ({r['strain']}): "
+                     f"median {r['median']:.1f} < {r['threshold']:.1f}  n {r['n']}  "
+                     f"(TagBFP median {r['bfp_median']:.0f})")
+    else:
+        L.append("   every sample clone is expressing")
+    L.append("")
 
     L.append("1. PROMOTER COMPARISON  (ratio = "
              f"{a['promoter_test']} / {a['promoter_reference']}, mean fluorescence per cell)")
     for _, r in t["clone_agreement"].iterrows():
-        L.append(f"   clones {r['construct']:16s} {r['metric']:9s} #{r['clone_a']}/#{r['clone_b']} = "
+        if r.get("note"):
+            L.append(f"   clones {r['group']} {r['construct']:16s} {r['metric']:9s} #{r['clone_a']}/#{r['clone_b']}: "
+                     f"{r['note']}")
+            continue
+        L.append(f"   clones {r['group']} {r['construct']:16s} {r['metric']:9s} #{r['clone_a']}/#{r['clone_b']} = "
                  f"{r['ratio_a_over_b']:.2f} {_ci(r, fmt='{:.2f}')}  n {r['n_a']}/{r['n_b']}"
                  + ("   !! CLONES DISAGREE" if r["disagree"] else ""))
     pr = t["promoter_ratio"]
@@ -463,9 +550,10 @@ def summary_text(t: dict[str, pd.DataFrame], a: dict) -> list[str]:
         L.append(f"   {r['group']} {r['channel']:5s} {r['metric']:9s} pooled ratio {val}  "
                  f"n {r['n_test']}/{r['n_reference']}  {r['status']}")
     for _, r in pr[pr["level"] == "clone_pair"].iterrows():
-        L.append(f"      {r['channel']:5s} {r['metric']:9s} clone {r['test_clone']} vs "
-                 f"{r['reference_clone']}: {r['ratio']:.3f} {_ci(r, fmt='{:.3f}')}  "
-                 f"n {r['n_test']}/{r['n_reference']}")
+        L.append(f"      {r['group']} {r['channel']:5s} {r['metric']:9s} clone {r['test_clone']} vs "
+                 f"{r['reference_clone']}: "
+                 + (r["status"] if r["status"] else f"{r['ratio']:.3f} {_ci(r, fmt='{:.3f}')}")
+                 + f"  n {r['n_test']}/{r['n_reference']}")
 
     L.append("\n2. INTENSITY LADDER  (mean TOTAL fluorescence per cell, within channel)")
     for _, r in t["ladder"].iterrows():
@@ -501,7 +589,11 @@ def summary_text(t: dict[str, pd.DataFrame], a: dict) -> list[str]:
 
     L.append("\n6. NOISE  (CV and CV2 of per-cell fluorescence, per clone; n with every value)")
     for _, r in t["noise"].iterrows():
-        L.append(f"   {r['channel']:5s} {r['unit']:22s} {r['metric']:9s} n {r['n']:5d}  "
+        if not r.get("expressing", True):
+            L.append(f"   {r['channel']:5s} {r['group']:3s} {r['unit']:22s} {r['metric']:9s} n {r['n']:5d}  "
+                     "not expressing: no CV")
+            continue
+        L.append(f"   {r['channel']:5s} {r['group']:3s} {r['unit']:22s} {r['metric']:9s} n {r['n']:5d}  "
                  f"mean {r['mean']:9.4g}  CV {r['cv']:.3f} {_ci(r, 'cv_ci_low', 'cv_ci_high', '{:.3f}')}  "
                  f"CV2 {r['cv2']:.3f}"
                  + (f"  ({r['n_nonpositive']} cells <= 0)" if r["n_nonpositive"] else "")
@@ -518,6 +610,10 @@ def run_analysis(cells_all: pd.DataFrame, cfg: dict, group: str | None = None
     cells = usable(cells_all, a)
     a["bfp_min"] = bfp_threshold(cells, a)
     t: dict[str, pd.DataFrame] = {}
+    t["expression_status"] = expression_status(cells, a, group)
+    st = t["expression_status"]
+    a["not_expressing"] = {(r["group"], r["construct"], r["clone"])
+                           for _, r in st[~st["expressing"]].iterrows()}
     t["expression"] = expression_table(cells, a, rng, group)
     t["clone_agreement"] = clone_agreement(cells, a, rng, group)
     t["promoter_ratio"] = promoter_ratios(cells, t["clone_agreement"], a, rng, group)
@@ -564,10 +660,16 @@ def main(argv: list[str] | None = None) -> int:
            "versions": {p: _md.version(p) for p in ("numpy", "pandas", "matplotlib")},
            "tables": {k: len(v) for k, v in t.items()}}
     if not args.no_plots:
-        import plots
-        figs = plots.make_all(out, cells, cfg, args.group)
+        if args.group or len(groups) < 2:
+            import plots
+            figs = plots.make_all(out, cells, cfg, args.group)
+            figdir = out / "figures"
+        else:   # several groups: one comparison figure per analysis instead of mixed per-group plots
+            import compare_groups
+            figs = compare_groups.make_all(out, cells, cfg)
+            figdir = out / "comparison"
         log["figures"] = [str(p.name) for p in figs]
-        print(f"\n{len(figs)} figure(s) in {out / 'figures'}")
+        print(f"\n{len(figs)} file(s) in {figdir}")
     (out / "analysis_log.json").write_text(json.dumps(log, indent=1, default=str), encoding="utf-8")
     print(f"tables and summary.txt written to {out}")
     return 0

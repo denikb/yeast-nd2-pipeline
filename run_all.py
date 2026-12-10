@@ -50,6 +50,12 @@ def _banner(text: str) -> None:
     print("\n" + "=" * 72 + f"\n{text}\n" + "=" * 72, flush=True)
 
 
+def _figure_dir(adir: Path) -> Path:
+    """analyse.py writes figures/ for one group and comparison/ for several: name the one just written."""
+    dirs = [d for d in (adir / "figures", adir / "comparison") if d.is_dir()]
+    return max(dirs, key=lambda d: d.stat().st_mtime) if dirs else adir / "figures"
+
+
 def main(argv: list[str] | None = None) -> int:
     here = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -109,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
             f"  cells and run log : {out}\n"
             f"  validation        : {out / 'validation_output.txt'}\n"
             f"  results summary   : {adir / 'summary.txt'}\n"
-            f"  figures           : {adir / 'figures'}")
+            f"  figures           : {_figure_dir(adir)}")
     return 1 if validation_failed else 0
 
 

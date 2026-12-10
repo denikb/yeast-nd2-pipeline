@@ -186,3 +186,76 @@ def test_figures_are_written(tmp_path):
     assert {"hist_expression", "hist_normalised", "noise_cv2", "cv2_vs_mean",
             "promoter_bars", "ladder", "localisation"} <= names
     assert all(p.stat().st_size > 0 for p in made)
+
+
+def _two_groups():
+    a = _plate()
+    b = _plate(test2=10.0)
+    b = b[b["role"] == "sample"].copy()
+    b["group"] = "G4"
+    b["strain"] = "G4_" + b["strain"]
+    b["green_mean"] = b["green_mean"] * 2              # G4 twice as bright as G3, same ratio
+    b["green_integrated"] = b["green_integrated"] * 2
+    return pd.concat([a, b], ignore_index=True)
+
+
+def test_ladder_keeps_groups_apart():
+    cells = _two_groups()
+    t = analyse.ladder_table(analyse.usable(cells, A), cells, A, RNG())
+    s = t[t["kind"] == "sample"]
+    assert len(s) == 8                                    # 2 groups x 2 constructs x 2 clones
+    g3 = s[(s["group"] == "G3") & (s["name"] == "syn_g") & (s["clone"] == "1")]["integrated_mean"].iloc[0]
+    g4 = s[(s["group"] == "G4") & (s["name"] == "syn_g") & (s["clone"] == "1")]["integrated_mean"].iloc[0]
+    assert g4 == pytest.approx(2 * g3)                   # not pooled across groups
+
+
+def test_comparison_figures_for_several_groups(tmp_path):
+    import compare_groups
+    cells = _two_groups()
+    cfg = copy.deepcopy(CFG)
+    cfg["analysis"]["bootstrap_n"] = 100
+    for name, df in analyse.run_analysis(cells, cfg).items():
+        df.to_csv(tmp_path / f"{name}.csv", index=False)
+    made = compare_groups.make_all(tmp_path, cells, cfg)
+    names = {p.stem for p in made}
+    assert {"overview", "compare_promoter_ratio", "compare_expression", "compare_hist_expression",
+            "compare_hist_normalised", "compare_noise_cv2", "compare_cv2_vs_mean",
+            "compare_ladder", "compare_localisation", "groups_summary"} <= names
+    summ = pd.read_csv(tmp_path / "comparison" / "groups_summary.csv")
+    assert list(summ["group"]) == ["G3", "G4"]
+    assert summ["ratio_green_raw"].astype(float).tolist() == pytest.approx([0.2, 0.2])
+
+
+def _plate_with_dark_clone():
+    cells = _plate()
+    noise = np.tile([-1.0, 1.0], 15)                       # background SD = sqrt(30/29)
+    for s in ("BY4741", "YDK901-1"):
+        cells.loc[cells["strain"] == s, "green_mean"] = noise
+    dark = cells["strain"] == "S2"
+    cells.loc[dark, "green_mean"] = np.tile([-0.5, 2.5], 15)   # median 1 < 5 SD: no signal
+    cells.loc[dark, "green_bfp_ratio"] = cells.loc[dark, "green_mean"] / cells.loc[dark, "bfp_mean"]
+    return cells
+
+
+def test_expression_status_by_hand():
+    st = analyse.expression_status(_plate_with_dark_clone(), A).set_index("strain")
+    thr = A["expressing_sd"] * np.sqrt(60 / 59)          # 60 background cells of +-1
+    assert st.loc["S2", "threshold"] == pytest.approx(thr)
+    assert not st.loc["S2", "expressing"] and st.loc["S1", "expressing"] and st.loc["T1", "expressing"]
+
+
+def test_not_expressing_clone_left_out_of_comparisons():
+    cfg = copy.deepcopy(CFG)
+    cfg["analysis"]["bootstrap_n"] = 100
+    t = analyse.run_analysis(_plate_with_dark_clone(), cfg)
+    pr = t["promoter_ratio"]
+    pooled = pr[(pr["level"] == "pooled") & (pr["metric"] == "mean")].iloc[0]
+    assert np.isnan(pooled["ratio"]) and "not expressing" in pooled["status"]
+    pairs = pr[(pr["level"] == "clone_pair") & (pr["metric"] == "mean")]
+    assert pairs.loc[pairs["test_clone"] == "2", "ratio"].isna().all()       # dark clone: no ratio
+    assert pairs.loc[pairs["test_clone"] == "1", "ratio"].notna().all()      # clone 1 still compared
+    ag = t["clone_agreement"]
+    assert ag.loc[ag["construct"] == "syn_g", "note"].str.contains("not expressing: #2").all()
+    nz = t["noise"].set_index(["unit", "metric"])
+    assert np.isnan(nz.loc[("syn_g #2", "mean"), "cv"]) and np.isfinite(nz.loc[("syn_g #1", "mean"), "cv"])
+    assert "NOT EXPRESSING  G3 syn_g #2" in "\n".join(analyse.summary_text(t, cfg["analysis"]))

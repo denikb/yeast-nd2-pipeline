@@ -30,7 +30,9 @@ checks:
    Autofluorescence is RE-ESTIMATED from TUNING fields only and subtracted
    from the validation cells' image-background-corrected means (*_bgonly),
    so the check is not circular. Pass if |median| <= fraction x the median
-   signal of the dimmest sample construct in that channel.
+   signal of the dimmest EXPRESSING sample in that channel. Samples whose
+   median is below analysis.expressing_sd x SD of the background strains
+   (no signal at all) are listed and left out of that reference.
 
 Any FAIL prints a banner and exits with code 1. The report is also written
 to <run>/validation_report.json.
@@ -155,6 +157,8 @@ def check_near_zero(cells: pd.DataFrame, cfg: dict[str, Any]) -> tuple[pd.DataFr
     val = usable(cells, v["field_set"], drop_bg_outliers=True)
     smp = usable(cells, v["field_set"])
     smp = smp[smp["role"] == "sample"]
+    bg = val[val["strain"].isin(cfg["analysis"]["background_strains"])]
+    k_sd = cfg["analysis"]["expressing_sd"]
     rows = []
     for strain in [v["near_zero_strain"]] + list(v["also_report_strains"]):
         required = strain == v["near_zero_strain"]
@@ -162,10 +166,15 @@ def check_near_zero(cells: pd.DataFrame, cfg: dict[str, Any]) -> tuple[pd.DataFr
         for ch in CHANNELS:
             own = smp if ch == "bfp" else smp[smp["reporter_channel"] == ch]
             meds = own.groupby("strain")[f"{ch}_mean"].median()
+            sd = float(np.std(bg[f"{ch}_mean"].dropna(), ddof=1)) if len(bg) > 1 else np.nan
+            dark = meds[meds < k_sd * sd] if np.isfinite(sd) else meds.iloc[0:0]
+            meds = meds.drop(dark.index)
             r = {"strain": strain, "channel": ch, "required": required, "n": len(s),
-                 "af_tuning": af[ch]}
+                 "af_tuning": af[ch], "expressing_threshold": k_sd * sd,
+                 "not_expressing_samples": ", ".join(f"{k} ({x:.0f})" for k, x in dark.items())}
             if meds.empty:
-                r.update(status="FAIL" if required else "INFO", reason="no sample signal to compare")
+                r.update(status="FAIL" if required else "INFO",
+                         reason="no expressing sample signal to compare")
             elif len(s) < v["min_cells_per_strain"]:
                 r.update(status="FAIL" if required else "INFO",
                          reason=f"fewer than {v['min_cells_per_strain']} cells")
@@ -221,6 +230,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  [{r['status']:10s}] {r['strain']:9s} {r['channel']:5s} median {_fmt(r.get('median'), 1):>7s}"
               f"  tolerance ±{_fmt(r.get('tolerance'), 1)} (10% of {r.get('dimmest_sample', '')} "
               f"{_fmt(r.get('dimmest_signal'), 0)})  n {r['n']}  {r.get('reason', '')}")
+    dark = {(r["channel"], r["not_expressing_samples"]) for _, r in nz.iterrows() if r["not_expressing_samples"]}
+    for ch, names in sorted(dark):
+        print(f"   not expressing in {ch} (median < {cfg['analysis']['expressing_sd']:g} SD of the "
+              f"background strains), left out of the tolerance: {names}")
 
     failed = pd.concat([order[order["status"] == "FAIL"], nz[nz["status"] == "FAIL"]])
     unresolved = order[order["status"] == "UNRESOLVED"]

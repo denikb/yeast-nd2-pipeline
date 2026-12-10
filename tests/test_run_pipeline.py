@@ -84,3 +84,24 @@ def test_field_hash_ignores_later_steps_only():
     seg = copy.deepcopy(cfg)
     seg["segmentation"]["cellpose"]["flow_threshold"] = 0.5   # needs re-segmentation
     assert run_pipeline.field_hash(seg) != h
+
+
+def test_excluded_fields_are_dropped_and_recorded():
+    images = pd.DataFrame({"well": ["A6", "A6", "B2", "E1"], "position_index": [1, 2, 2, 2],
+                           "image_file": ["WellA06.nd2", "WellA06.nd2", "WellB02.nd2", "WellE01.nd2"]})
+    entries = [{"well": "A6", "position": 2, "reason": "crowded"},
+               {"well": "H7", "position": 0, "reason": "not in this run"}]
+    kept, out = run_pipeline.exclude_fields(images, entries)
+    assert list(zip(kept["well"], kept["position_index"])) == [("A6", 1), ("B2", 2), ("E1", 2)]
+    assert out == [{"well": "A6", "image_file": "WellA06.nd2", "position_index": 2, "reason": "crowded"}]
+
+
+def test_excluded_field_needs_a_reason():
+    images = pd.DataFrame({"well": ["A6"], "position_index": [2], "image_file": ["x.nd2"]})
+    with pytest.raises(ValueError, match="reason"):
+        run_pipeline.exclude_fields(images, [{"well": "A6", "position": 2, "reason": " "}])
+
+
+def test_config_exclusions_do_not_touch_the_field_cache():
+    # excluded_fields must stay out of the per-field settings, or every cached field is redone
+    assert "excluded_fields" not in run_pipeline.PER_FIELD_SECTIONS

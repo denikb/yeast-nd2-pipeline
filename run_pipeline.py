@@ -239,6 +239,25 @@ def field_hash(cfg: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
+def exclude_fields(images: pd.DataFrame, entries: list[dict]) -> tuple[pd.DataFrame, list[dict]]:
+    """Drop the fields listed in config `excluded_fields` (well + position, with a reason).
+
+    Every entry must give a reason. An entry may match nothing (e.g. a --group
+    run that does not include that well). Returns the remaining images and a
+    record of what was left out (for run_log.json)."""
+    keep = pd.Series(True, index=images.index)
+    out = []
+    for e in entries:
+        if not str(e.get("reason", "")).strip():
+            raise ValueError(f"excluded_fields entry {e} has no reason")
+        hit = (images["well"] == e["well"]) & (images["position_index"] == int(e["position"]))
+        for _, r in images[hit].iterrows():
+            out.append({"well": e["well"], "image_file": r["image_file"],
+                        "position_index": int(r["position_index"]), "reason": e["reason"]})
+        keep &= ~hit
+    return images[keep], out
+
+
 def _git_commit(path: Path) -> str | None:
     import subprocess
     try:
@@ -292,6 +311,9 @@ def main(argv: list[str] | None = None) -> int:
         images = images[images["well"].isin(a.wells)]
     if a.positions is not None:
         images = images[images["position_index"].isin(a.positions)]
+    images, excluded = exclude_fields(images, cfg.get("excluded_fields") or [])
+    for x in excluded:
+        print(f"excluded by config: {x['image_file']} pos{x['position_index']} ({x['well']}): {x['reason']}")
     if images.empty:
         print("nothing to process", file=sys.stderr)
         return 2
@@ -413,6 +435,7 @@ def main(argv: list[str] | None = None) -> int:
         "dark_offset": dark, "file_mapping_notes": map_notes,
         "files_metadata": {k: m.to_dict() for k, m in metas.items()},
         "n_fields_processed": len(reports), "failed_fields": failed,
+        "excluded_fields": excluded,
         "n_objects": int(len(final)), "n_passed_filters": int(final["passed_filters"].sum()),
         "filter_counts_per_image": per_image, "filter_counts_per_strain": per_strain,
         "background_outliers": outliers, "field_backgrounds": fields,

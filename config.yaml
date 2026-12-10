@@ -175,6 +175,19 @@ field_split:
   tuning_positions: [0, 1]
   validation_positions: [2, 3]
 
+# --- Fields left out of every run (run_pipeline) ---------------------------
+# Each entry: well, position, reason. Listed fields are skipped and recorded in
+# run_log.json under excluded_fields; any OTHER failure still stops run_all.
+# Decided 2026-12-10, on the first whole-plate run: these three fields are so
+# densely packed that no 25 um tile has enough cell-free area for the tiled
+# median background (BackgroundError). Left out rather than corrected with a
+# different background method, so every analysed field uses the same method;
+# each well keeps its other three fields (965-1726 usable cells per clone).
+excluded_fields:
+  - {well: A6, position: 2, reason: "too crowded for tiled_median background (no cell-free tile)"}
+  - {well: B2, position: 2, reason: "too crowded for tiled_median background (no cell-free tile)"}
+  - {well: C2, position: 0, reason: "too crowded for tiled_median background (no cell-free tile)"}
+
 # --- Sample sheet (samples.load_sample_sheet) ------------------------------
 sample_sheet:
   path: samples.csv
@@ -226,6 +239,15 @@ analysis:
   # it), and counted. Added 2026-12-10 after a few near-zero-BFP cells gave
   # TEF_red #2 a BFP-normalised CV of 2.5.
   bfp_positive_sd: 5.0
+  # A sample clone is NOT EXPRESSING in its reporter colour if the median of its
+  # cells is below this many SD of the background strains' single-cell values in
+  # that colour (same cut-off idea as bfp_positive_sd). Not-expressing clones are
+  # reported as such and left out of ratios, clone agreement, noise and
+  # localisation (there is no signal to compare), and out of the dimmest-sample
+  # tolerance of validation's BY4741 near-zero check. Added 2026-12-10 AFTER the
+  # first whole-plate run showed clones with no signal (G2 TEF_red both clones,
+  # G2 synthetic_green #2), which shrank that tolerance to +-0.1 counts.
+  expressing_sd: 5.0
   # Two clones of one construct "disagree" if the CI of their ratio excludes 1
   # AND they differ by more than this fraction. Disagreeing clones are not pooled.
   clone_disagree_relative: 0.25
