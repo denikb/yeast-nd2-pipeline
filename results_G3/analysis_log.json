@@ -1,0 +1,84 @@
+{
+ "cells_csv": "cells.csv",
+ "cells_csv_sha256": "36322710076490292972374f6c5ede9176e80397e7b635768eb0860f7af804f2",
+ "group": "G3",
+ "groups_in_csv": [
+  "G3"
+ ],
+ "analysis_settings": {
+  "field_sets": [
+   "tuning",
+   "validation"
+  ],
+  "promoter_test": "synthetic",
+  "promoter_reference": "TEF",
+  "bootstrap_n": 2000,
+  "ci_level": 0.95,
+  "random_seed": 20261210,
+  "min_cells_per_clone": 20,
+  "bfp_positive_sd": 5.0,
+  "clone_disagree_relative": 0.25,
+  "ladder": [
+   "PGK1",
+   "ENO2",
+   "CDC19"
+  ],
+  "bleedthrough_strains": [
+   "ENO2"
+  ],
+  "bleedthrough_check_strains": [
+   "PGK1"
+  ],
+  "bleedthrough_warn": 0.02,
+  "background_strains": [
+   "BY4741",
+   "YDK901-1"
+  ],
+  "background_disagree_z": 3.0,
+  "background_disagree_relative": 0.25,
+  "hist_bins": 40,
+  "hist_log_range_quantiles": [
+   0.005,
+   0.995
+  ],
+  "figure_dpi": 200,
+  "colors": {
+   "test": "#257de0",
+   "reference": "#f47230",
+   "control": "#8c8c8c",
+   "accent": "#00b894"
+  }
+ },
+ "versions": {
+  "numpy": "2.0.2",
+  "pandas": "3.1.2",
+  "matplotlib": "3.11.2"
+ },
+ "tables": {
+  "expression": 29,
+  "clone_agreement": 8,
+  "promoter_ratio": 20,
+  "ladder": 14,
+  "localisation": 21,
+  "bleedthrough": 8,
+  "background_strains": 3,
+  "noise": 29,
+  "settings_used": 1
+ },
+ "figures": [
+  "hist_expression_G3.png",
+  "hist_expression_G3.svg",
+  "hist_normalised_G3.png",
+  "hist_normalised_G3.svg",
+  "noise_cv2_G3.png",
+  "noise_cv2_G3.svg",
+  "cv2_vs_mean_G3.png",
+  "cv2_vs_mean_G3.svg",
+  "promoter_bars_G3.png",
+  "promoter_bars_G3.svg",
+  "ladder_G3.png",
+  "ladder_G3.svg",
+  "localisation_G3.png",
+  "localisation_G3.svg"
+ ]
+}

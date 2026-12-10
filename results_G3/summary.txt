@@ -1,0 +1,126 @@
+All CIs: 95% bootstrap, cells resampled within clone. LOW_N = fewer than 20 cells.
+BFP-normalised values use TagBFP-positive cells only (bfp_mean >= 42.7, = 5 SD of the background strains' BFP).
+
+1. PROMOTER COMPARISON  (ratio = synthetic / TEF, mean fluorescence per cell)
+   clones TEF_green        mean      #1/#2 = 0.82 [0.75, 0.90]  n 107/386
+   clones TEF_green        bfp_ratio #1/#2 = 1.02 [0.95, 1.09]  n 105/385
+   clones TEF_red          mean      #1/#2 = 1.05 [1.01, 1.09]  n 532/1315
+   clones TEF_red          bfp_ratio #1/#2 = 1.10 [1.07, 1.13]  n 532/1312
+   clones synthetic_green  mean      #1/#2 = 0.98 [0.94, 1.03]  n 336/1610
+   clones synthetic_green  bfp_ratio #1/#2 = 1.08 [1.04, 1.12]  n 335/1609
+   clones synthetic_red    mean      #1/#2 = 0.93 [0.64, 1.34]  n 24/311
+   clones synthetic_red    bfp_ratio #1/#2 = 1.39 [1.07, 1.86]  n 20/309   !! CLONES DISAGREE
+   G3 green mean      pooled ratio 0.200 [0.191, 0.210]  n 1946/493  pooled (clones agree)
+   G3 green bfp_ratio pooled ratio 0.225 [0.216, 0.234]  n 1944/490  pooled (clones agree)
+   G3 red   mean      pooled ratio 0.340 [0.285, 0.410]  n 335/1847  pooled (clones agree)
+   G3 red   bfp_ratio pooled ratio —  n 329/1844  NOT POOLED: clones disagree in synthetic_red
+      green mean      clone 1 vs 1: 0.220 [0.201, 0.241]  n 336/107
+      green mean      clone 1 vs 2: 0.181 [0.171, 0.191]  n 336/386
+      green mean      clone 2 vs 1: 0.223 [0.206, 0.243]  n 1610/107
+      green mean      clone 2 vs 2: 0.184 [0.177, 0.192]  n 1610/386
+      green bfp_ratio clone 1 vs 1: 0.231 [0.216, 0.248]  n 335/105
+      green bfp_ratio clone 1 vs 2: 0.235 [0.225, 0.246]  n 335/385
+      green bfp_ratio clone 2 vs 1: 0.215 [0.202, 0.229]  n 1609/105
+      green bfp_ratio clone 2 vs 2: 0.219 [0.212, 0.226]  n 1609/385
+      red   mean      clone 1 vs 1: 0.320 [0.219, 0.460]  n 24/532
+      red   mean      clone 1 vs 2: 0.337 [0.228, 0.466]  n 24/1315
+      red   mean      clone 2 vs 1: 0.342 [0.323, 0.363]  n 311/532
+      red   mean      clone 2 vs 2: 0.360 [0.341, 0.380]  n 311/1315
+      red   bfp_ratio clone 1 vs 1: 0.388 [0.300, 0.514]  n 20/532
+      red   bfp_ratio clone 1 vs 2: 0.427 [0.332, 0.570]  n 20/1312
+      red   bfp_ratio clone 2 vs 1: 0.280 [0.268, 0.292]  n 309/532
+      red   bfp_ratio clone 2 vs 2: 0.308 [0.296, 0.319]  n 309/1312
+
+2. INTENSITY LADDER  (mean TOTAL fluorescence per cell, within channel)
+   green PGK1-mNG                4.614e+07 [4.47e+07, 4.75e+07]  n 483  (25 saturated excluded)  > ENO2-mNG: yes
+   green ENO2-mNG                2.693e+07 [2.58e+07, 2.8e+07]  n 258  > CDC19-mNG: WRONG ORDER
+   green CDC19-mNG               3.522e+07 [3.46e+07, 3.59e+07]  n 1534
+   green TEF_green #1            3.134e+06 [2.85e+06, 3.4e+06]  n 107
+   green TEF_green #2             3.43e+06 [3.28e+06, 3.57e+06]  n 386
+   green synthetic_green #1      6.864e+05 [6.54e+05, 7.21e+05]  n 336
+   green synthetic_green #2       6.72e+05 [6.57e+05, 6.89e+05]  n 1610
+   red   PGK1-mSc                5.459e+07 [5.26e+07, 5.65e+07]  n 252  (102 saturated excluded)  > ENO2-mSc: yes
+   red   ENO2-mSc                2.767e+07 [2.72e+07, 2.81e+07]  n 2034  > CDC19-mSc: WRONG ORDER
+   red   CDC19-mSc               4.314e+07 [4.21e+07, 4.42e+07]  n 469  (8 saturated excluded)
+   red   TEF_red #1              1.661e+06 [1.6e+06, 1.72e+06]  n 532
+   red   TEF_red #2              1.515e+06 [1.48e+06, 1.55e+06]  n 1315
+   red   synthetic_red #1        5.005e+05 [3.7e+05, 6.31e+05]  n 24
+   red   synthetic_red #2         5.33e+05 [5.05e+05, 5.62e+05]  n 311
+
+3. NUCLEAR LOCALISATION  (median nuclear fraction; nucleus found in the measured channel -> biased upward, compare with references only)
+   green CDC19-mNG            cytoplasm        0.318 [0.317, 0.320]  n 1534
+   green ENO2-mNG             cytoplasm        0.352 [0.346, 0.357]  n 258
+   green PGK1-mNG             cytoplasm        0.341 [0.337, 0.345]  n 479
+   red   CDC19-mSc            cytoplasm        0.333 [0.329, 0.337]  n 468
+   red   ENO2-mSc             cytoplasm        0.309 [0.308, 0.310]  n 2034
+   red   PGK1-mSc             cytoplasm        0.333 [0.326, 0.339]  n 251
+   green MSN5-mNG             nucleus          0.517 [0.513, 0.521]  n 1140
+   green PDR5-mNG             plasma_membrane  0.295 [0.290, 0.304]  n 430
+   green SEM1-mNG             nucleus          0.402 [0.399, 0.407]  n 478
+   green SNQ2-mNG             plasma_membrane  0.317 [0.304, 0.330]  n 167
+   red   MSN5-mSc             nucleus          0.479 [0.475, 0.482]  n 1696
+   red   PDR5-mSc             plasma_membrane  0.297 [0.293, 0.301]  n 425
+   red   SEM1-mSc             nucleus          0.553 [0.548, 0.557]  n 1585
+   green TEF_green #1         nucleus          0.491 [0.468, 0.511]  n 105
+         -> within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)
+   green TEF_green #2         nucleus          0.437 [0.421, 0.451]  n 386
+         -> within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)
+   green synthetic_green #1   nucleus          0.509 [0.497, 0.518]  n 335
+         -> within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)
+   green synthetic_green #2   nucleus          0.488 [0.481, 0.493]  n 1587
+         -> within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)
+   red   TEF_red #1           nucleus          0.507 [0.496, 0.517]  n 532
+         -> within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)
+   red   TEF_red #2           nucleus          0.498 [0.492, 0.505]  n 1315
+         -> within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)
+   red   synthetic_red #1     nucleus          0.529 [0.498, 0.564]  n 21
+         -> within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)
+   red   synthetic_red #2     nucleus          0.490 [0.481, 0.506]  n 309
+         -> within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)
+
+4. BLEED-THROUGH  (signal in target channel per unit own signal; warn above 2%)
+   primary ENO2-mNG   green -> bfp   +0.0001 [+0.0001, +0.0002]  n 258
+   primary ENO2-mNG   green -> red   -0.0002 [-0.0002, -0.0002]  n 258
+   primary ENO2-mSc   red   -> bfp   +0.0011 [+0.0011, +0.0012]  n 2034
+   primary ENO2-mSc   red   -> green +0.0021 [+0.0021, +0.0021]  n 2034
+   check   PGK1-mNG   green -> bfp   +0.0003 [+0.0002, +0.0003]  n 483
+   check   PGK1-mNG   green -> red   +0.0000 [-0.0000, +0.0001]  n 483
+   check   PGK1-mSc   red   -> bfp   +0.0005 [+0.0004, +0.0005]  n 252
+   check   PGK1-mSc   red   -> green +0.0017 [+0.0016, +0.0017]  n 252
+   (bfp -> other channels cannot be estimated: no TagBFP-only strain)
+
+5. BACKGROUND STRAINS  (BY4741 vs YDK901-1, image-background-corrected, before autofluorescence; compared, NOT averaged)
+   bfp   BY4741    26.4 (n 42)  YDK901-1    28.1 (n 174)  diff -1.8  z 1.0   agree
+   green BY4741    26.6 (n 42)  YDK901-1    32.3 (n 174)  diff -5.7  z 2.8   agree
+   red   BY4741     9.5 (n 42)  YDK901-1    10.2 (n 174)  diff -0.7  z 0.3   agree
+
+6. NOISE  (CV and CV2 of per-cell fluorescence, per clone; n with every value)
+   green CDC19-mNG              mean      n  1534  mean 1.791e+04  CV 0.282 [0.269, 0.294]  CV2 0.079
+   green ENO2-mNG               mean      n   258  mean 1.401e+04  CV 0.293 [0.270, 0.315]  CV2 0.086
+   green PGK1-mNG               mean      n   483  mean 2.607e+04  CV 0.288 [0.262, 0.314]  CV2 0.083  (4 cells <= 0)
+   red   CDC19-mSc              mean      n   469  mean 2.559e+04  CV 0.246 [0.228, 0.263]  CV2 0.060  (1 cells <= 0)
+   red   ENO2-mSc               mean      n  2034  mean 1.099e+04  CV 0.276 [0.266, 0.285]  CV2 0.076
+   red   PGK1-mSc               mean      n   252  mean 3.177e+04  CV 0.244 [0.204, 0.284]  CV2 0.060  (1 cells <= 0)
+   green MSN5-mNG               mean      n  1145  mean     78.83  CV 0.987 [0.468, 1.346]  CV2 0.973  (5 cells <= 0)
+   green PDR5-mNG               mean      n   431  mean     349.7  CV 0.570 [0.493, 0.658]  CV2 0.325  (1 cells <= 0)
+   green SEM1-mNG               mean      n   479  mean     799.8  CV 0.225 [0.207, 0.245]  CV2 0.051  (1 cells <= 0)
+   green SNQ2-mNG               mean      n   173  mean     104.5  CV 0.558 [0.480, 0.633]  CV2 0.311  (6 cells <= 0)
+   red   MSN5-mSc               mean      n  1704  mean     92.67  CV 0.255 [0.240, 0.270]  CV2 0.065  (8 cells <= 0)
+   red   PDR5-mSc               mean      n   425  mean     863.5  CV 0.661 [0.596, 0.718]  CV2 0.436
+   red   SEM1-mSc               mean      n  1585  mean     191.4  CV 0.455 [0.428, 0.481]  CV2 0.207
+   green TEF_green #1           mean      n   107  mean      1131  CV 0.428 [0.356, 0.500]  CV2 0.183  (2 cells <= 0)
+   green TEF_green #1           bfp_ratio n   105  mean     3.283  CV 0.321 [0.264, 0.375]  CV2 0.103  (2 BFP-negative left out)
+   green TEF_green #2           mean      n   386  mean      1374  CV 0.349 [0.319, 0.379]  CV2 0.122
+   green TEF_green #2           bfp_ratio n   385  mean     3.224  CV 0.278 [0.251, 0.304]  CV2 0.077  (1 BFP-negative left out)
+   green synthetic_green #1     mean      n   336  mean     248.3  CV 0.388 [0.347, 0.433]  CV2 0.151  (1 cells <= 0)
+   green synthetic_green #1     bfp_ratio n   335  mean    0.7591  CV 0.320 [0.287, 0.351]  CV2 0.102  (1 BFP-negative left out)
+   green synthetic_green #2     mean      n  1610  mean     252.7  CV 0.419 [0.401, 0.439]  CV2 0.176  (23 cells <= 0)
+   green synthetic_green #2     bfp_ratio n  1609  mean    0.7052  CV 0.333 [0.314, 0.352]  CV2 0.111  (22 cells <= 0)  (1 BFP-negative left out)
+   red   TEF_red #1             mean      n   532  mean     613.4  CV 0.355 [0.330, 0.381]  CV2 0.126
+   red   TEF_red #1             bfp_ratio n   532  mean      1.84  CV 0.301 [0.273, 0.330]  CV2 0.091
+   red   TEF_red #2             mean      n  1315  mean     582.8  CV 0.344 [0.328, 0.360]  CV2 0.118
+   red   TEF_red #2             bfp_ratio n  1312  mean     1.672  CV 0.370 [0.249, 0.525]  CV2 0.137  (3 BFP-negative left out)
+   red   synthetic_red #1       mean      n    24  mean     196.1  CV 0.978 [0.412, 1.289]  CV2 0.957  (3 cells <= 0)
+   red   synthetic_red #1       bfp_ratio n    20  mean    0.7135  CV 0.712 [0.181, 0.912]  CV2 0.507  (4 BFP-negative left out)
+   red   synthetic_red #2       mean      n   311  mean     210.1  CV 0.455 [0.387, 0.533]  CV2 0.207  (2 cells <= 0)
+   red   synthetic_red #2       bfp_ratio n   309  mean    0.5146  CV 0.307 [0.269, 0.342]  CV2 0.094  (2 BFP-negative left out)

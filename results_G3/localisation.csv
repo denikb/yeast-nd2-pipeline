@@ -1,0 +1,22 @@
+role,group,unit,strain,construct,clone,channel,expected_localisation,n,nuc_fraction_median,ci_low,ci_high,bracket
+intensity_reference,control,CDC19-mNG,CDC19-mNG,CDC19-mNG,,green,cytoplasm,1534,0.3182546548017492,0.31678102097266203,0.32032897959863416,
+intensity_reference,control,ENO2-mNG,ENO2-mNG,ENO2-mNG,,green,cytoplasm,258,0.35221902048133924,0.34594901554180935,0.3572451022751366,
+intensity_reference,control,PGK1-mNG,PGK1-mNG,PGK1-mNG,,green,cytoplasm,479,0.34087867693545776,0.33652235684097337,0.3447714346581513,
+intensity_reference,control,CDC19-mSc,CDC19-mSc,CDC19-mSc,,red,cytoplasm,468,0.333315405588535,0.32912440248391894,0.3372923018026711,
+intensity_reference,control,ENO2-mSc,ENO2-mSc,ENO2-mSc,,red,cytoplasm,2034,0.3090510161457872,0.30774779918713907,0.3102425712979275,
+intensity_reference,control,PGK1-mSc,PGK1-mSc,PGK1-mSc,,red,cytoplasm,251,0.33343967709290456,0.3263343079134765,0.33889937305948065,
+localisation_reference,control,MSN5-mNG,MSN5-mNG,MSN5-mNG,,green,nucleus,1140,0.5169085266613972,0.5130138654130726,0.5211109667611121,
+localisation_reference,control,PDR5-mNG,PDR5-mNG,PDR5-mNG,,green,plasma_membrane,430,0.2950500404747829,0.28953159907981624,0.3035923532886555,
+localisation_reference,control,SEM1-mNG,SEM1-mNG,SEM1-mNG,,green,nucleus,478,0.40243592242643456,0.39858440420491575,0.40683114131618003,
+localisation_reference,control,SNQ2-mNG,SNQ2-mNG,SNQ2-mNG,,green,plasma_membrane,167,0.3172058989109467,0.3041843149251363,0.33030336606543953,
+localisation_reference,control,MSN5-mSc,MSN5-mSc,MSN5-mSc,,red,nucleus,1696,0.4788940373451115,0.47507799439568804,0.48188788647443104,
+localisation_reference,control,PDR5-mSc,PDR5-mSc,PDR5-mSc,,red,plasma_membrane,425,0.29689694195013944,0.29323035530388875,0.3006419421388053,
+localisation_reference,control,SEM1-mSc,SEM1-mSc,SEM1-mSc,,red,nucleus,1585,0.5526022340684997,0.5479350367594651,0.5565861682631946,
+sample,G3,TEF_green #1,G3 #2-1,TEF_green,1,green,nucleus,105,0.4907102408483153,0.4680795516368356,0.5113473838044373,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G3,TEF_green #2,G3 #2-2,TEF_green,2,green,nucleus,386,0.43686153674181066,0.4210014609315668,0.4512057354407323,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G3,synthetic_green #1,G3 #1-1,synthetic_green,1,green,nucleus,335,0.5089800814319948,0.4965659871203441,0.5180570814600719,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G3,synthetic_green #2,G3 #1-2,synthetic_green,2,green,nucleus,1587,0.48782617331061934,0.4814877790307629,0.4927231608381828,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G3,TEF_red #1,G3 #4-1,TEF_red,1,red,nucleus,532,0.5070658950237494,0.49571789585220705,0.51740994143899,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G3,TEF_red #2,G3 #4-2,TEF_red,2,red,nucleus,1315,0.49779846012223705,0.4923430822649742,0.50524523644915,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G3,synthetic_red #1,G3 #3-1,synthetic_red,1,red,nucleus,21,0.5286012687998484,0.4979429552013769,0.5640225560583576,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G3,synthetic_red #2,G3 #3-2,synthetic_red,2,red,nucleus,309,0.4900409031614657,0.4807214861229842,0.5055897460704302,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
