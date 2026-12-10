@@ -1,16 +1,17 @@
 """
-make_results_page.py - build a results page (Markdown, shown by GitHub) for one
-group from a finished run. Every number on the page is read from the analysis
-tables; nothing is typed in by hand, so rerunning this after a new analysis
-keeps the page in step with the data.
+make_results_page.py - build a results page (Markdown, shown by GitHub) from a
+finished run, for one group or for all groups compared. Every number on the
+page is read from the analysis tables; nothing is typed in by hand, so rerunning
+this after a new analysis keeps the page in step with the data.
 
 Usage (from the pipeline folder):
-    python make_results_page.py results/full --group G3
+    python make_results_page.py results/full --group G3     one group
+    python make_results_page.py results/full --all          every group, compared
 
 Writes, in the pipeline folder (or --dest):
-    RESULTS_<group>.md          the page
-    results_<group>/            summary.txt, validation_output.txt, the analysis
-                                CSVs and the PNG figures the page shows
+    RESULTS_<group>.md / RESULTS_ALL.md     the page
+    results_<group>/ / results_all/         summary.txt, validation_output.txt, the
+                                            analysis CSVs and the PNG figures shown
 Large files (cells.csv, cache, images) are never copied.
 """
 
@@ -69,7 +70,17 @@ def _f(x, d=2):
 
 
 def _ci(r, lo="ci_low", hi="ci_high", d=2):
+    if pd.isna(r[lo]) and pd.isna(r[hi]):
+        return "–"
     return f"{_f(r[lo], d)} – {_f(r[hi], d)}"
+
+
+def _num(x) -> str:
+    """Readable count: 13,234 / 491 / 87.1 / 0.38."""
+    if x is None or pd.isna(x):
+        return "–"
+    a = abs(x)
+    return f"{x:,.0f}" if a >= 100 else f"{x:.1f}" if a >= 1 else f"{x:.2f}"
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -95,16 +106,19 @@ def load(run_dir: Path, group: str) -> dict:
     adir = run_dir / f"analysis_{group}"
     if not adir.is_dir():
         raise SystemExit(f"{adir} not found - run analyse.py (or run_all.py) with --group {group} first")
-    t = {name: pd.read_csv(adir / f"{name}.csv") for name in TABLES if (adir / f"{name}.csv").exists()}
-    for name in ("clone_agreement", "promoter_ratio", "expression", "localisation", "noise", "ladder"):
-        if name in t and "clone" in t[name]:
-            t[name]["clone"] = t[name]["clone"].astype("string").str.replace(r"\.0$", "", regex=True)
-    for name in ("clone_agreement",):
-        for c in ("clone_a", "clone_b"):
-            t[name][c] = t[name][c].astype("string").str.replace(r"\.0$", "", regex=True)
-    for name in ("promoter_ratio",):
-        for c in ("test_clone", "reference_clone"):
-            t[name][c] = t[name][c].astype("string").str.replace(r"\.0$", "", regex=True)
+    return _read(adir, run_dir)
+
+
+def _read(adir: Path, run_dir: Path) -> dict:
+    names = TABLES + ["expression_status"]
+    t = {name: pd.read_csv(adir / f"{name}.csv") for name in names if (adir / f"{name}.csv").exists()}
+    for df in t.values():
+        for c in ("clone", "clone_a", "clone_b", "test_clone", "reference_clone"):
+            if c in df:
+                df[c] = df[c].astype("string").str.replace(r"\.0$", "", regex=True)
+        for c in ("expressing", "disagree", "low_n", "warn"):
+            if c in df:
+                df[c] = df[c].astype(str).str.lower().eq("true")
 
     def js(p):
         return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
@@ -126,6 +140,20 @@ def sec_provenance(d, group, repo) -> str:
     rows = [
         ["Run finished", run.get("finished", "–").replace("T", " ")],
         ["Fields processed / failed", f"{run.get('n_fields_processed', '–')} / {len(run.get('failed_fields', []) or [])}"],
+    ]
+    exc = run.get("excluded_fields") or []
+    if exc:
+        by_reason: dict[str, list[str]] = {}
+        for e in exc:
+            by_reason.setdefault(e["reason"], []).append(f"{e['well']} position {e['position_index']}")
+        rows.append(["Fields left out (config `excluded_fields`)",
+                     f"{len(exc)}: " + "; ".join(f"{', '.join(w)} - {why}" for why, w in by_reason.items())])
+    if run.get("background_outliers"):
+        keep = not (run.get("config", {}).get("qc", {}).get("bg_outlier", {}).get("affects_passed_filters", False))
+        rows.append(["Fields with abnormal background",
+                     f"{len(run['background_outliers'])} (flagged; left out of the autofluorescence estimate"
+                     + (", cells otherwise kept)" if keep else " and of all analyses)")])
+    rows += [
         ["Objects segmented / passing filters", f"{run.get('n_objects', '–')} / {run.get('n_passed_filters', '–')}"],
         ["Validation (held-out fields)", v],
         ["Pipeline code fingerprint", f"`{code}`"],
@@ -309,12 +337,342 @@ def sec_caveats(d, notes) -> str:
     return "## Caveats\n\n" + "\n".join(f"- {n}" for n in uniq + fixed)
 
 
-# ---------------------------------------------------------------------------
+# ------------------------------------------------------ all groups compared --
 
-def build(run_dir: Path, group: str, dest: Path) -> Path:
-    d = load(run_dir, group)
-    rel = f"results_{group}"
-    out_dir = dest / rel
+COMPARE_FIGURES = [
+    ("overview", "Overview",
+     "A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey triangle where "
+     "a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, "
+     "one colour per panel because green and red counts are not comparable. D-E: noise against "
+     "expression level. F: nuclear fraction of every clone against the reference strains."),
+    ("compare_promoter_ratio", "Synthetic / TEF1 per group",
+     "Bars: pooled ratio with 95% CI, only where all four clones express and the clones agree; dots: "
+     "clone-vs-clone ratios between expressing clones. Dashed line: equal strength."),
+    ("compare_expression", "Expression per clone",
+     "Mean fluorescence per cell of every clone (95% CI), log axis; short line = mean of the "
+     "expressing clones; n.e. = not expressing. n per clone under each group."),
+    ("compare_hist_expression", "Single-cell expression",
+     "One row per group, same bins within a column, so rows compare directly. Grey = not expressing."),
+    ("compare_hist_normalised", "Cell-to-cell variation",
+     "Each cell divided by its clone's mean: the width of a curve is its noise."),
+    ("compare_noise_cv2", "Expression noise per clone",
+     "CV² per clone with 95% CI; filled = raw, open = BFP-normalised. Off-scale values listed under the axis."),
+    ("compare_cv2_vs_mean", "Noise vs expression level",
+     "Every clone (colour = promoter, shape = group) and the control strains (grey). Noise falls as "
+     "expression rises, so compare promoters against this trend."),
+    ("compare_ladder", "Constructs vs the intensity ladder",
+     "Mean total (integrated) fluorescence per cell, log axis, ladder strains in grey."),
+    ("compare_localisation", "Nuclear localisation",
+     "Median nuclear fraction of every clone and reference strain; band = range of the nuclear references."),
+]
+
+
+def load_all(run_dir: Path) -> dict:
+    adir = run_dir / "analysis"
+    if not (adir / "comparison").is_dir():
+        raise SystemExit(f"{adir / 'comparison'} not found - run run_all.py (or analyse.py) without "
+                         "--group on a run that holds every group first")
+    d = _read(adir, run_dir)
+    gs = adir / "comparison" / "groups_summary.csv"
+    d["groups_summary"] = pd.read_csv(gs) if gs.exists() else pd.DataFrame()
+    e = d["t"]["expression"]
+    d["groups"] = sorted(e.loc[e["role"] == "sample", "group"].astype(str).unique())
+    d["settings"] = d["alog"].get("analysis_settings", {})
+    return d
+
+
+def _why(status) -> str:
+    s = "" if pd.isna(status) else str(status)
+    return s.replace("NOT POOLED: ", "") or "–"
+
+
+def _dark_set(d) -> set:
+    st = d["t"].get("expression_status", pd.DataFrame())
+    if st.empty:
+        return set()
+    return {(r["group"], r["construct"], r["clone"]) for _, r in st[~st["expressing"]].iterrows()}
+
+
+def sec_glance_all(d) -> str:
+    pr, val = d["t"]["promoter_ratio"], d["val"]
+    pooled = pr[(pr["level"] == "pooled") & (pr["metric"] == "mean")]
+    chans = [c for c in ("green", "red") if (pooled["channel"] == c).any()]
+    rows = []
+    for g in d["groups"]:
+        row = [g]
+        for ch in chans:
+            p = pooled[(pooled["group"] == g) & (pooled["channel"] == ch)]
+            if p.empty:
+                row.append("–")
+            elif pd.isna(p.iloc[0]["ratio"]):
+                row.append(f"no ratio ({_why(p.iloc[0]['status'])})")
+            else:
+                row.append(f"**{_f(p.iloc[0]['ratio'], 3)}** ({_ci(p.iloc[0], d=3)})")
+        rows.append(row)
+    lines = ["Synthetic / TEF1 expression (raw, pooled clones, 95% CI):\n",
+             _table(["Group"] + [CHANNEL_NAME[c] for c in chans], rows), ""]
+    ok = pooled[pooled["ratio"].notna()]
+    if len(ok):
+        below = (ok["ci_high"] < 1).all()
+        lines.append(f"- {len(ok)} pooled ratios could be measured, from {_f(ok['ratio'].min(), 3)} to "
+                     f"{_f(ok['ratio'].max(), 3)}"
+                     + ("; every one is below 1 with its whole CI, so the synthetic promoter is weaker "
+                        "than TEF1 wherever both could be compared." if below else "."))
+    st = d["t"].get("expression_status", pd.DataFrame())
+    if len(st):
+        dark = st[~st["expressing"]]
+        lines.append(f"- {len(dark)} of {len(st)} clones are **not expressing** their reporter "
+                     "(see section 2); no ratio, noise or localisation is given for them.")
+    if val:
+        lines.append("- Validation on held-out fields: " + ("passed." if val.get("passed") else "**FAILED**."))
+    return "**At a glance**\n\n" + "\n".join(lines)
+
+
+def sec_ratio_all(d) -> str:
+    pr, ag = d["t"]["promoter_ratio"], d["t"]["clone_agreement"]
+    rows = []
+    for _, r in pr[pr["level"] == "pooled"].iterrows():
+        if pd.isna(r["ratio"]):
+            val, ci, st = "–", "–", _why(r["status"])
+        else:
+            val, ci, st = f"**{_f(r['ratio'], 3)}**", _ci(r, d=3), "pooled (clones agree)"
+        rows.append([r["group"], CHANNEL_NAME.get(r["channel"], r["channel"]),
+                     METRIC_NAME.get(r["metric"], r["metric"]), val, ci,
+                     f"{int(r['n_test'])} / {int(r['n_reference'])}", st])
+    arows = []
+    for _, r in ag.iterrows():
+        note = "" if pd.isna(r.get("note", np.nan)) else str(r.get("note", ""))
+        flag = note or ("**disagree**" if r["disagree"] else "agree")
+        arows.append([r["group"], r["construct"], METRIC_NAME.get(r["metric"], r["metric"]),
+                      _f(r["ratio_a_over_b"]), _ci(r), f"{int(r['n_a'])} / {int(r['n_b'])}", flag])
+    return ("## 1. Synthetic promoter vs TEF1, per group\n\n"
+            "Ratio = mean fluorescence per cell of the synthetic-promoter construct divided by the TEF1 "
+            "construct of the same group and colour. A ratio is unitless, so groups and colours compare "
+            "directly. It is pooled over clones only when all four clones express and the two clones of "
+            "each construct agree.\n\n"
+            + _table(["Group", "Colour", "Values", "Synthetic / TEF", "95% CI", "n cells (synthetic / TEF)",
+                      "Status"], rows)
+            + "\n\n<details><summary>Clone agreement (clone 1 / clone 2)</summary>\n\n"
+            + _table(["Group", "Construct", "Values", "Clone 1 / 2", "95% CI", "n", ""], arows)
+            + "\n\nClones count as disagreeing when the CI excludes 1 **and** they differ by more than "
+              "the configured threshold.\n</details>")
+
+
+def sec_expression_all(d) -> tuple[str, list[str]]:
+    e, dark, notes = d["t"]["expression"], _dark_set(d), []
+    s = e[(e["role"] == "sample") & (e["metric"] == "mean")]
+    rows = []
+    for _, r in s.iterrows():
+        note = []
+        if (r["group"], r["construct"], r["clone"]) in dark:
+            note.append("**not expressing**")
+        if r["low_n"]:
+            note.append("**low n**")
+        rows.append([r["group"], CHANNEL_NAME.get(r["channel"], r["channel"]), r["promoter"], r["clone"],
+                     int(r["n"]), _num(r["mean"]), f"{_num(r['ci_low'])} – {_num(r['ci_high'])}", ", ".join(note)])
+    spread = []
+    for ch in ("green", "red"):
+        for prom in s["promoter"].dropna().unique():
+            q = s[(s["channel"] == ch) & (s["promoter"] == prom)]
+            q = q[np.array([(g, c, k) not in dark for g, c, k in zip(q["group"], q["construct"], q["clone"])],
+                           dtype=bool)]
+            per_group = q.groupby("group")["mean"].mean()
+            if len(per_group) >= 2 and per_group.min() > 0:
+                spread.append((ch, prom, per_group))
+    between = []
+    for ch, prom, pg in spread:
+        k = pg.max() / pg.min()
+        if k >= 3:
+            between.append(f"**{prom}, {ch}: {k:.0f}-fold** between groups ("
+                           + ", ".join(f"{g} {_num(v)}" for g, v in pg.items()) + ")")
+    st = d["t"].get("expression_status", pd.DataFrame())
+    k_sd = float(d["settings"].get("expressing_sd", float("nan")))
+    bfp_min = float(d["t"]["settings_used"]["bfp_positive_min_bfp_mean"].iloc[0])
+    dark_rows = []
+    for _, r in st[~st["expressing"]].iterrows() if len(st) else []:
+        why = (f"TagBFP also at background ({r['bfp_median']:.0f}): probably few or no real cells"
+               if r["bfp_median"] < bfp_min else f"cells carry TagBFP ({r['bfp_median']:.0f}): the reporter is dark")
+        dark_rows.append([r["group"], r["construct"], r["clone"], r["strain"], int(r["n"]),
+                          _f(r["median"], 1), _f(r["threshold"], 1), why])
+    txt = ("## 2. Expression per clone\n\nMean fluorescence per cell (background- and "
+           "autofluorescence-corrected counts). Compare within a colour only: green and red counts are "
+           "not on the same scale.\n\n"
+           + _table(["Group", "Colour", "Promoter", "Clone", "n", "Mean per cell", "95% CI", ""], rows))
+    if between:
+        txt += ("\n\n**Same construct, different groups.** Mean per cell of the expressing clones differs "
+                "far beyond the CIs between groups:\n\n" + "\n".join(f"- {b}" for b in between)
+                + "\n\nEach ratio in section 1 divides by its own group's TEF1 construct, so a group with "
+                  "an unusually bright or dim TEF1 gets a correspondingly lower or higher ratio.")
+    if dark_rows:
+        txt += ("\n\n**Not expressing.** A clone is called not expressing when its median is below "
+                f"{k_sd:g} SD of the background strains' single cells in its colour (the same cut-off as for "
+                "TagBFP-positive cells). This rule was added after the first whole-plate run showed clones "
+                "with no signal at all.\n\n"
+                + _table(["Group", "Construct", "Clone", "Strain", "n", "Median", "Threshold", ""], dark_rows))
+    return txt, notes
+
+
+def sec_localisation_all(d) -> tuple[str, list[str]]:
+    loc, notes = d["t"]["localisation"], []
+    s = loc[loc["role"] == "sample"]
+    refs = loc[loc["role"] != "sample"]
+    rows = []
+    for g in d["groups"]:
+        for ch in ("green", "red"):
+            q = s[(s["group"] == g) & (s["channel"] == ch)]
+            if q.empty:
+                continue
+            ok = q[q["expressing"]] if "expressing" in q else q
+            k = ok["bracket"].astype(str).str.startswith("within/above").sum()
+            rng = (f"{_f(ok['nuc_fraction_median'].min())} – {_f(ok['nuc_fraction_median'].max())}"
+                   if len(ok) else "–")
+            rows.append([g, CHANNEL_NAME[ch], f"{k} of {len(ok)}", rng])
+    flagged, lim = [], {}
+    for ch in ("green", "red"):
+        non = refs.loc[(refs["channel"] == ch) & (refs["expected_localisation"] != "nucleus"), "nuc_fraction_median"]
+        nuc = refs.loc[(refs["channel"] == ch) & (refs["expected_localisation"] == "nucleus"), "nuc_fraction_median"]
+        if non.empty or nuc.empty:
+            continue
+        lim[ch] = (non.max(), nuc.min())
+        q = s[(s["channel"] == ch) & s["nuc_fraction_median"].notna()]
+        for (g, c), x in q.groupby(["group", "construct"]):
+            m = x["nuc_fraction_median"].mean()
+            if m < (non.max() + nuc.min()) / 2:
+                flagged.append((g, c, m, ", ".join(sorted(x["expected_localisation"].astype(str).unique()))))
+    note = ""
+    if flagged:
+        exp = sorted({f[3] for f in flagged})
+        note = ("\n\n**Not nuclear: " + ", ".join(f"{g} {c} ({_f(m)})" for g, c, m, _ in flagged) + ".** "
+                "These constructs' clones sit closer to the non-nuclear references ("
+                + ", ".join(f"{ch} up to {_f(v[0])}" for ch, v in lim.items()) + ") than to the nuclear ones ("
+                + ", ".join(f"{ch} from {_f(v[1])}" for ch, v in lim.items()) + "), although the sample sheet "
+                f"lists them as '{', '.join(exp)}'. Either they are not nuclear-targeted (then the sample sheet "
+                "should say so) or their nuclear signal is missing.")
+        notes.append("Some constructs are not nuclear although the sample sheet expects it - see section 3: "
+                     + ", ".join(f"{g} {c}" for g, c, _, _ in flagged) + ".")
+    full = [[r["group"], CHANNEL_NAME.get(r["channel"], r["channel"]), r["unit"], _f(r["nuc_fraction_median"]),
+             _ci(r), int(r["n"]), str(r["bracket"])] for _, r in s.iterrows()]
+    rrows = [[CHANNEL_NAME.get(r["channel"], r["channel"]), r["strain"], r["expected_localisation"],
+              _f(r["nuc_fraction_median"]), int(r["n"])] for _, r in refs.iterrows()]
+    return ("## 3. Nuclear localisation\n\nExpressing clones whose median nuclear fraction lies within or "
+            "above the nuclear reference strains of the same colour.\n\n"
+            + _table(["Group", "Colour", "Nuclear clones", "Nuclear fraction (range)"], rows) + note
+            + "\n\n<details><summary>Every clone</summary>\n\n"
+            + _table(["Group", "Colour", "Clone", "Nuclear fraction", "95% CI", "n", "Compared with references"], full)
+            + "\n</details>\n\n<details><summary>Reference strains</summary>\n\n"
+            + _table(["Colour", "Strain", "Expected", "Nuclear fraction", "n"], rrows)
+            + "\n</details>"), notes
+
+
+def sec_noise_all(d) -> tuple[str, list[str]]:
+    nz = d["t"]["noise"]
+    s = nz[nz["role"] == "sample"]
+    rows, notes = [], []
+    for _, r in s.iterrows():
+        if "expressing" in r and not r["expressing"]:
+            rows.append([r["group"], CHANNEL_NAME.get(r["channel"], r["channel"]), r["unit"],
+                         METRIC_NAME.get(r["metric"], r["metric"]), int(r["n"]), "–", "–", "not expressing"])
+            continue
+        extra = ["**low n**"] if r["low_n"] else []
+        if int(r["n_bfp_negative_excluded"]):
+            extra.append(f"{int(r['n_bfp_negative_excluded'])} BFP-negative left out")
+        rows.append([r["group"], CHANNEL_NAME.get(r["channel"], r["channel"]), r["unit"],
+                     METRIC_NAME.get(r["metric"], r["metric"]), int(r["n"]), _f(r["cv2"], 3),
+                     _ci(r, "cv2_ci_low", "cv2_ci_high", 3), ", ".join(extra)])
+    wide = s[(s["metric"] == "mean") & ((s["cv_ci_high"] - s["cv_ci_low"]) > 0.5)]
+    for _, r in wide.iterrows():
+        notes.append(f"{r['group']} {r['unit']} has only {int(r['n'])} usable cells; its noise estimate "
+                     f"(CV² {_f(r['cv2'], 2)}) is too uncertain to interpret.")
+    ok = s[(s["metric"] == "mean") & s["cv2"].notna()]
+    too_few = set(zip(wide["group"], wide["unit"]))
+    ok = ok[np.array([(g, u) not in too_few for g, u in zip(ok["group"], ok["unit"])], dtype=bool)]
+    head = (f"Raw CV² of the expressing clones lies between {_f(ok['cv2'].min(), 3)} and {_f(ok['cv2'].max(), 3)}"
+            " (clones with too few cells excluded from this range).\n\n" if len(ok) else "")
+    return ("## 4. Expression noise\n\nCV² = variance / mean² of per-cell fluorescence within a clone; "
+            "a weaker promoter is expected to look noisier for that reason alone.\n\n" + head
+            + "<details><summary>Every clone</summary>\n\n"
+            + _table(["Group", "Colour", "Clone", "Values", "n", "CV²", "95% CI", ""], rows)
+            + "\n</details>"), notes
+
+
+def sec_ladder_all(d) -> tuple[str, list[str]]:
+    lad = d["t"]["ladder"]
+    notes, rows, saturated = [], [], []
+    for _, r in lad.iterrows():
+        sample = r["kind"] != "ladder"
+        name = _unit(r["name"], r["clone"]) if sample else r["name"]
+        sat = int(r["n_saturated_excluded"]) if not pd.isna(r["n_saturated_excluded"]) else 0
+        order = "" if pd.isna(r["order_check"]) else str(r["order_check"])
+        if "WRONG ORDER" in order:
+            below = order.split(":")[0].lstrip("> ").strip()
+            notes.append(f"**Intensity ladder, {r['channel']}:** {below} is brighter than {r['name']}, "
+                         f"although the configured ladder expects {r['name']} > {below}.")
+            order = "**" + order + "**"
+        if sat:
+            saturated.append(f"{r['name']} {sat}")
+        tag = "not expressing" if sample and not r.get("expressing", True) else ""
+        rows.append([r["group"] if sample else "ladder", CHANNEL_NAME.get(r["channel"], r["channel"]), name,
+                     _num(r["integrated_mean"]), f"{_num(r['ci_low'])} – {_num(r['ci_high'])}", int(r["n"]),
+                     sat or "", " ".join(x for x in (order, tag) if x)])
+    if saturated:
+        notes.append("Saturated cells were excluded (" + ", ".join(saturated)
+                     + "), so these strains' ladder values are underestimates.")
+    return ("## 5. Intensity ladder\n\nMean **total** fluorescence per cell (integrated), compared within "
+            "each colour.\n\n<details><summary>Every strain and clone</summary>\n\n"
+            + _table(["Group", "Colour", "Strain / clone", "Total per cell", "95% CI", "n", "Saturated excluded", ""], rows)
+            + "\n</details>"), notes
+
+
+def sec_caveats_all(d, notes) -> str:
+    e, run = d["t"]["expression"], d["run"]
+    low = e[(e["role"] == "sample") & (e["metric"] == "mean") & e["low_n"]]
+    extra = []
+    if len(low):
+        extra.append("Clones with fewer than "
+                     f"{d['settings'].get('min_cells_per_clone', '?')} usable cells: "
+                     + ", ".join(f"{r['group']} {r['construct']} #{r['clone']} (n = {int(r['n'])})" for _, r in low.iterrows())
+                     + ".")
+    exc = run.get("excluded_fields") or []
+    if exc:
+        extra.append(f"{len(exc)} fields were left out by the config (`excluded_fields`), each with its reason "
+                     "in the run log: " + "; ".join(f"{x['well']} position {x['position_index']}" for x in exc)
+                     + ". Their wells keep their other fields.")
+    val = d["val"]
+    miss = (val or {}).get("missing_reference_strains") or []
+    if miss:
+        extra.append(f"Reference strain(s) with no usable cells: {', '.join(miss)}; the validation checks "
+                     "that need them could not be run.")
+    if val and val.get("n_report_only_not_met"):
+        extra.append(f"Validation: {val['n_report_only_not_met']} report-only cytoplasm-vs-membrane checks were "
+                     "not met - the method does not separate cytoplasm from membrane.")
+    fixed = [
+        "**Not expressing** is a rule added after seeing the data (section 2); a clone just under the "
+        "threshold may be weak rather than dark - check its histogram.",
+        "**Nuclear fraction is biased upward.** There is no nuclear stain; the nucleus is estimated as the "
+        "brightest region of the reporter itself. Read it only against the reference strains.",
+        "**BFP-normalised values use TagBFP-positive cells only** "
+        f"(BFP above {_f(float(d['t']['settings_used']['bfp_positive_min_bfp_mean'].iloc[0]), 1)} counts, "
+        "= 5 SD of the background strains), a rule also added after seeing the data.",
+        "**Noise depends on expression level**; compare promoters against the trend in *Noise vs expression level*.",
+    ]
+    seen, uniq = set(), []
+    for n in notes + extra + fixed:
+        if n not in seen:
+            seen.add(n)
+            uniq.append(n)
+    return "## Caveats\n\n" + "\n".join(f"- {n}" for n in uniq)
+
+
+def sec_figures_all(d, rel: str) -> str:
+    out = ["## Figures\n", "Each figure is also saved as an editable SVG in `analysis/comparison/` of the run."]
+    for stem, title, text in COMPARE_FIGURES:
+        if not (d["adir"] / "comparison" / f"{stem}.png").exists():
+            continue
+        out += [f"\n### {title}\n", f"![{title}]({rel}/figures/{stem}.png)\n", text]
+    return "\n".join(out)
+
+
+def _copy_small_files(d, run_dir: Path, out_dir: Path, figure_dir: Path, pattern: str) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     (out_dir / "figures").mkdir(parents=True)
@@ -326,8 +684,51 @@ def build(run_dir: Path, group: str, dest: Path) -> Path:
         (out_dir / "analysis_log.json").write_text(json.dumps(alog, indent=1), encoding="utf-8")
     if (run_dir / "validation_output.txt").exists():
         shutil.copy2(run_dir / "validation_output.txt", out_dir / "validation_output.txt")
-    for p in sorted((d["adir"] / "figures").glob(f"*_{group}.png")):
+    for p in sorted(figure_dir.glob(pattern)):
         shutil.copy2(p, out_dir / "figures" / p.name)
+
+
+def build_all(run_dir: Path, dest: Path) -> Path:
+    d = load_all(run_dir)
+    if len(d["groups"]) < 2:
+        raise SystemExit(f"{d['adir']} holds {d['groups'] or 'no'} group(s) only - use --group instead")
+    rel = "results_all"
+    out_dir = dest / rel
+    _copy_small_files(d, run_dir, out_dir, d["adir"] / "comparison", "*.png")
+    gs = d["adir"] / "comparison" / "groups_summary.csv"
+    if gs.exists():
+        shutil.copy2(gs, out_dir / gs.name)
+
+    e_txt, n1 = sec_expression_all(d)
+    l_txt, n2 = sec_localisation_all(d)
+    z_txt, n3 = sec_noise_all(d)
+    lad_txt, n4 = sec_ladder_all(d)
+    page = "\n\n".join([
+        f"# Results - all groups ({', '.join(d['groups'])})",
+        "Generated by `make_results_page.py --all` from the analysis tables of one whole-plate pipeline "
+        "run; do not edit by hand - rerun the script after a new analysis. All CIs are 95% bootstrap "
+        "intervals with cells resampled within each clone. Full numbers: "
+        f"[`summary.txt`]({rel}/summary.txt), [`groups_summary.csv`]({rel}/groups_summary.csv) and the CSV "
+        f"tables in [`{rel}/`]({rel}/).",
+        sec_glance_all(d),
+        f"![Overview]({rel}/figures/overview.png)" if (out_dir / "figures" / "overview.png").exists() else "",
+        sec_provenance(d, "all", dest),
+        sec_ratio_all(d), e_txt, l_txt, z_txt, lad_txt, sec_controls(d).replace("## 5. Controls", "## 6. Controls"),
+        sec_caveats_all(d, n1 + n2 + n3 + n4),
+        sec_figures_all(d, rel),
+    ]) + "\n"
+    md = dest / "RESULTS_ALL.md"
+    md.write_text(page.replace("\n\n\n\n", "\n\n"), encoding="utf-8", newline="\n")
+    return md
+
+
+# ---------------------------------------------------------------------------
+
+def build(run_dir: Path, group: str, dest: Path) -> Path:
+    d = load(run_dir, group)
+    rel = f"results_{group}"
+    out_dir = dest / rel
+    _copy_small_files(d, run_dir, out_dir, d["adir"] / "figures", f"*_{group}.png")
 
     p_txt, n1 = sec_promoter(d, group)
     l_txt, n2 = sec_ladder(d)
@@ -353,11 +754,17 @@ def main(argv=None) -> int:
     here = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run_dir", type=Path)
-    ap.add_argument("--group", required=True)
-    ap.add_argument("--dest", type=Path, default=here, help="where RESULTS_<group>.md goes (default: pipeline folder)")
+    which = ap.add_mutually_exclusive_group(required=True)
+    which.add_argument("--group", help="one group: RESULTS_<group>.md")
+    which.add_argument("--all", action="store_true", help="every group compared: RESULTS_ALL.md")
+    ap.add_argument("--dest", type=Path, default=here, help="where the page goes (default: pipeline folder)")
     a = ap.parse_args(argv)
-    md = build(a.run_dir, a.group, a.dest)
-    print(f"wrote {md} and {a.dest / ('results_' + a.group)}")
+    if a.all:
+        md = build_all(a.run_dir, a.dest)
+        print(f"wrote {md} and {a.dest / 'results_all'}")
+    else:
+        md = build(a.run_dir, a.group, a.dest)
+        print(f"wrote {md} and {a.dest / ('results_' + a.group)}")
     return 0
 
 

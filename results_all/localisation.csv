@@ -1,0 +1,46 @@
+role,group,unit,strain,construct,clone,channel,expected_localisation,n,nuc_fraction_median,ci_low,ci_high,expressing,bracket
+intensity_reference,control,CDC19-mNG,CDC19-mNG,CDC19-mNG,,green,cytoplasm,1534,0.3182546548017492,0.3166685568465579,0.32030483500486207,True,
+intensity_reference,control,ENO2-mNG,ENO2-mNG,ENO2-mNG,,green,cytoplasm,258,0.35221902048133924,0.34607243817702843,0.3575506848575637,True,
+intensity_reference,control,PGK1-mNG,PGK1-mNG,PGK1-mNG,,green,cytoplasm,479,0.34087867693545776,0.3366266279422932,0.34514631623658665,True,
+intensity_reference,control,CDC19-mSc,CDC19-mSc,CDC19-mSc,,red,cytoplasm,468,0.333315405588535,0.32902771077800125,0.33716609268077097,True,
+intensity_reference,control,ENO2-mSc,ENO2-mSc,ENO2-mSc,,red,cytoplasm,2034,0.3090510161457872,0.3077229969733068,0.3100715046808341,True,
+intensity_reference,control,PGK1-mSc,PGK1-mSc,PGK1-mSc,,red,cytoplasm,251,0.33343967709290456,0.3263343079134765,0.33814174407443837,True,
+localisation_reference,control,MSN5-mNG,MSN5-mNG,MSN5-mNG,,green,nucleus,1140,0.5169085266613972,0.5129050854759492,0.520875314258463,True,
+localisation_reference,control,PDR5-mNG,PDR5-mNG,PDR5-mNG,,green,plasma_membrane,430,0.2950500404747829,0.28979555744299135,0.3039656578860983,True,
+localisation_reference,control,SEM1-mNG,SEM1-mNG,SEM1-mNG,,green,nucleus,478,0.40243592242643456,0.3985603021168102,0.40703613920753734,True,
+localisation_reference,control,SNQ2-mNG,SNQ2-mNG,SNQ2-mNG,,green,plasma_membrane,167,0.3172058989109467,0.3041843149251363,0.33030336606543953,True,
+localisation_reference,control,MSN5-mSc,MSN5-mSc,MSN5-mSc,,red,nucleus,1696,0.4788940373451115,0.4750521461040723,0.48199281931196636,True,
+localisation_reference,control,PDR5-mSc,PDR5-mSc,PDR5-mSc,,red,plasma_membrane,425,0.29689694195013944,0.29323035530388875,0.3006419421388053,True,
+localisation_reference,control,SEM1-mSc,SEM1-mSc,SEM1-mSc,,red,nucleus,1585,0.5526022340684997,0.5480440987339634,0.5564790760024453,True,
+sample,G1,TEF_green #1,G1 #2-1,TEF_green,1,green,nucleus,329,0.46732123439556067,0.45624591303520173,0.47671691935417226,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G2,TEF_green #1,G2 #2-1,TEF_green,1,green,nucleus,996,0.3607111961090045,0.3578189370162879,0.36344124836285435,True,"between non-nuclear and nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G3,TEF_green #1,G3 #2-1,TEF_green,1,green,nucleus,105,0.4907102408483153,0.4680795516368356,0.511257978734738,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G4,TEF_green #1,G4 #2-1,TEF_green,1,green,nucleus,220,0.35927214825203213,0.3525624701807896,0.36520088949031154,True,"between non-nuclear and nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G1,TEF_green #2,G1 #2-2,TEF_green,2,green,nucleus,1488,0.46836078806265713,0.4628250246048135,0.4732428283619401,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G2,TEF_green #2,G2 #2-2,TEF_green,2,green,nucleus,576,0.36866913041502447,0.36482909621354687,0.37184746181147943,True,"between non-nuclear and nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G3,TEF_green #2,G3 #2-2,TEF_green,2,green,nucleus,386,0.43686153674181066,0.42063606524499675,0.4512166320895469,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G4,TEF_green #2,G4 #2-2,TEF_green,2,green,nucleus,95,0.36228986107057365,0.3511181540173965,0.3774726505958301,True,"between non-nuclear and nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G1,synthetic_green #1,G1 #1-1,synthetic_green,1,green,nucleus,721,0.5263388397270062,0.5206332147302537,0.5347048461508176,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G2,synthetic_green #1,G2 #1-1,synthetic_green,1,green,nucleus,2313,0.4906472017946153,0.485174696659477,0.4962208984142015,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G3,synthetic_green #1,G3 #1-1,synthetic_green,1,green,nucleus,335,0.5089800814319948,0.4965659871203441,0.5180570814600719,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G4,synthetic_green #1,G4 #1-1,synthetic_green,1,green,nucleus,158,0.38120331053363643,0.3737217973488313,0.39259189064826283,True,"between non-nuclear and nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G1,synthetic_green #2,G1 #1-2,synthetic_green,2,green,nucleus,398,,,,False,not expressing: no signal to localise
+sample,G2,synthetic_green #2,G2 #1-2,synthetic_green,2,green,nucleus,1291,,,,False,not expressing: no signal to localise
+sample,G3,synthetic_green #2,G3 #1-2,synthetic_green,2,green,nucleus,1587,0.48782617331061934,0.4808668149904039,0.4927231608381828,True,"within/above nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G4,synthetic_green #2,G4 #1-2,synthetic_green,2,green,nucleus,119,0.36555709678236453,0.3494330659576502,0.37767861086694016,True,"between non-nuclear and nuclear references (nuclear refs 0.40-0.52, non-nuclear refs 0.30-0.35)"
+sample,G1,TEF_red #1,G1 #4-1,TEF_red,1,red,nucleus,958,0.4601068212648147,0.4554203966764759,0.4650720418308249,True,"between non-nuclear and nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G2,TEF_red #1,G2 #4-1,TEF_red,1,red,nucleus,928,,,,False,not expressing: no signal to localise
+sample,G3,TEF_red #1,G3 #4-1,TEF_red,1,red,nucleus,532,0.5070658950237494,0.49592792397838226,0.5175940221114634,True,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G4,TEF_red #1,G4 #4-1,TEF_red,1,red,nucleus,1548,0.3445517110148295,0.34268510985248546,0.3465624268770089,True,"between non-nuclear and nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G1,TEF_red #2,G1 #4-2,TEF_red,2,red,nucleus,965,0.47158386549005576,0.4647961838798957,0.4771638388083808,True,"between non-nuclear and nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G2,TEF_red #2,G2 #4-2,TEF_red,2,red,nucleus,997,,,,False,not expressing: no signal to localise
+sample,G3,TEF_red #2,G3 #4-2,TEF_red,2,red,nucleus,1315,0.49779846012223705,0.4923430822649742,0.5044104569772176,True,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G4,TEF_red #2,G4 #4-2,TEF_red,2,red,nucleus,21,0.35635838081447246,0.3433446109408377,0.388197067646749,True,"between non-nuclear and nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G1,synthetic_red #1,G1 #3-1,synthetic_red,1,red,nucleus,1848,0.48177133562365093,0.4765975891148093,0.48549405778033056,True,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G2,synthetic_red #1,G2 #3-1,synthetic_red,1,red,nucleus,1658,0.5307022923639537,0.5238952543748251,0.5359138786029195,True,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G3,synthetic_red #1,G3 #3-1,synthetic_red,1,red,nucleus,21,0.5286012687998484,0.4979429552013769,0.5640225560583576,True,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G4,synthetic_red #1,G4 #3-1,synthetic_red,1,red,nucleus,3,,,,False,not expressing: no signal to localise
+sample,G1,synthetic_red #2,G1 #3-2,synthetic_red,2,red,nucleus,1057,0.4584419997671972,0.45368832263036135,0.4651070441417067,True,"between non-nuclear and nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G2,synthetic_red #2,G2 #3-2,synthetic_red,2,red,nucleus,2056,0.5186902051099107,0.512960292734,0.524699276862779,True,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G3,synthetic_red #2,G3 #3-2,synthetic_red,2,red,nucleus,309,0.4900409031614657,0.4805998320582065,0.5055897460704302,True,"within/above nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"
+sample,G4,synthetic_red #2,G4 #3-2,synthetic_red,2,red,nucleus,80,0.3653059711115477,0.3559950291980032,0.3805885221857024,True,"between non-nuclear and nuclear references (nuclear refs 0.48-0.55, non-nuclear refs 0.30-0.33)"

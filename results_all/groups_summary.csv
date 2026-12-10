@@ -1,0 +1,5 @@
+group,ratio_green_raw,ratio_green_raw_ci,ratio_green_BFP_normalised,ratio_green_BFP_normalised_ci,cv2_green_synthetic,cv2_green_TEF,nuclear_green,ratio_red_raw,ratio_red_raw_ci,ratio_red_BFP_normalised,ratio_red_BFP_normalised_ci,cv2_red_synthetic,cv2_red_TEF,nuclear_red,not_expressing,clones_disagree,min_cells_per_clone,low_n_clones
+G1,not expressing,,not expressing,,0.138/nan,0.081/0.073,3/3 expressing clones,0.142,0.140-0.145,0.137,0.134-0.139,0.085/0.080,0.084/0.074,1/4 expressing clones,synthetic_green #2,none,332,none
+G2,not expressing,,not expressing,,0.107/nan,0.060/0.069,1/3 expressing clones,not expressing,,not expressing,,0.111/0.105,nan/nan,2/2 expressing clones,TEF_red #1; TEF_red #2; synthetic_green #2,none,577,none
+G3,0.2,0.192-0.210,0.225,0.217-0.234,0.151/0.176,0.183/0.122,4/4 expressing clones,0.34,0.286-0.413,not pooled,,0.957/0.207,0.126/0.118,4/4 expressing clones,none,synthetic_red BFP-normalised,24,none
+G4,0.048,0.046-0.050,0.05,0.048-0.051,0.091/0.062,0.075/0.084,0/4 expressing clones,not expressing,,not expressing,,nan/0.038,0.049/0.616,0/3 expressing clones,synthetic_red #1,TEF_red raw,9,synthetic_red #1 (n=9)

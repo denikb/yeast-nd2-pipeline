@@ -1,0 +1,52 @@
+validation fields: 87, usable cells: 19940 (of 31766 objects)
+
+1. NUCLEAR-LOCALISATION ORDERING (<ch>_nuc_fraction, medians, 95% bootstrap CI of difference)
+  [PASS      ] green MSN5-mNG (nucleus)           > CDC19-mNG (cytoplasm)          0.512 vs 0.321  diff 0.191 [0.185, 0.197]  n 733/613  
+  [PASS      ] green MSN5-mNG (nucleus)           > ENO2-mNG (cytoplasm)           0.512 vs 0.352  diff 0.160 [0.152, 0.171]  n 733/88  
+  [PASS      ] green MSN5-mNG (nucleus)           > PGK1-mNG (cytoplasm)           0.512 vs 0.352  diff 0.160 [0.149, 0.167]  n 733/221  
+  [PASS      ] green SEM1-mNG (nucleus)           > CDC19-mNG (cytoplasm)          0.395 vs 0.321  diff 0.073 [0.067, 0.078]  n 302/613  
+  [PASS      ] green SEM1-mNG (nucleus)           > ENO2-mNG (cytoplasm)           0.395 vs 0.352  diff 0.043 [0.034, 0.054]  n 302/88  
+  [PASS      ] green SEM1-mNG (nucleus)           > PGK1-mNG (cytoplasm)           0.395 vs 0.352  diff 0.042 [0.031, 0.049]  n 302/221  
+  [PASS      ] green MSN5-mNG (nucleus)           > PDR5-mNG (plasma_membrane)     0.512 vs 0.311  diff 0.201 [0.192, 0.212]  n 733/236  
+  [PASS      ] green MSN5-mNG (nucleus)           > SNQ2-mNG (plasma_membrane)     0.512 vs 0.335  diff 0.178 [0.161, 0.195]  n 733/73  
+  [PASS      ] green SEM1-mNG (nucleus)           > PDR5-mNG (plasma_membrane)     0.395 vs 0.311  diff 0.084 [0.075, 0.094]  n 302/236  
+  [PASS      ] green SEM1-mNG (nucleus)           > SNQ2-mNG (plasma_membrane)     0.395 vs 0.335  diff 0.060 [0.043, 0.077]  n 302/73  
+  [PASS      ] green CDC19-mNG (cytoplasm)        > PDR5-mNG (plasma_membrane)     0.321 vs 0.311  diff 0.011 [0.002, 0.020]  n 613/236  
+  [NOT MET   ] green CDC19-mNG (cytoplasm)        > SNQ2-mNG (plasma_membrane)     0.321 vs 0.335  diff -0.013 [-0.028, 0.003]  n 613/73  WRONG ORDER (reported, not required)
+  [PASS      ] green ENO2-mNG (cytoplasm)         > PDR5-mNG (plasma_membrane)     0.352 vs 0.311  diff 0.041 [0.029, 0.053]  n 88/236  
+  [NOT MET   ] green ENO2-mNG (cytoplasm)         > SNQ2-mNG (plasma_membrane)     0.352 vs 0.335  diff 0.017 [-0.003, 0.034]  n 88/73  right order but CI includes 0 (reported, not required)
+  [PASS      ] green PGK1-mNG (cytoplasm)         > PDR5-mNG (plasma_membrane)     0.352 vs 0.311  diff 0.042 [0.032, 0.054]  n 221/236  
+  [PASS      ] green PGK1-mNG (cytoplasm)         > SNQ2-mNG (plasma_membrane)     0.352 vs 0.335  diff 0.018 [0.001, 0.035]  n 221/73  
+  [PASS      ] red   MSN5-mSc (nucleus)           > CDC19-mSc (cytoplasm)          0.474 vs 0.340  diff 0.134 [0.129, 0.141]  n 1111/235  
+  [PASS      ] red   MSN5-mSc (nucleus)           > ENO2-mSc (cytoplasm)           0.474 vs 0.307  diff 0.168 [0.164, 0.173]  n 1111/1041  
+  [PASS      ] red   MSN5-mSc (nucleus)           > PGK1-mSc (cytoplasm)           0.474 vs 0.330  diff 0.144 [0.137, 0.152]  n 1111/202  
+  [PASS      ] red   SEM1-mSc (nucleus)           > CDC19-mSc (cytoplasm)          0.548 vs 0.340  diff 0.208 [0.201, 0.217]  n 804/235  
+  [PASS      ] red   SEM1-mSc (nucleus)           > ENO2-mSc (cytoplasm)           0.548 vs 0.307  diff 0.241 [0.236, 0.249]  n 804/1041  
+  [PASS      ] red   SEM1-mSc (nucleus)           > PGK1-mSc (cytoplasm)           0.548 vs 0.330  diff 0.217 [0.209, 0.227]  n 804/202  
+  [PASS      ] red   MSN5-mSc (nucleus)           > PDR5-mSc (plasma_membrane)     0.474 vs 0.304  diff 0.170 [0.164, 0.176]  n 1111/193  
+  [MISSING   ] red   MSN5-mSc (nucleus)           > SNQ2-mSc (plasma_membrane)      vs   diff  [, ]  n 1111/0  no usable cells (empty well?)
+  [PASS      ] red   SEM1-mSc (nucleus)           > PDR5-mSc (plasma_membrane)     0.548 vs 0.304  diff 0.243 [0.236, 0.252]  n 804/193  
+  [MISSING   ] red   SEM1-mSc (nucleus)           > SNQ2-mSc (plasma_membrane)      vs   diff  [, ]  n 804/0  no usable cells (empty well?)
+  [PASS      ] red   CDC19-mSc (cytoplasm)        > PDR5-mSc (plasma_membrane)     0.340 vs 0.304  diff 0.036 [0.028, 0.041]  n 235/193  
+  [MISSING   ] red   CDC19-mSc (cytoplasm)        > SNQ2-mSc (plasma_membrane)      vs   diff  [, ]  n 235/0  no usable cells (empty well?)
+  [NOT MET   ] red   ENO2-mSc (cytoplasm)         > PDR5-mSc (plasma_membrane)     0.307 vs 0.304  diff 0.002 [-0.003, 0.007]  n 1041/193  right order but CI includes 0 (reported, not required)
+  [MISSING   ] red   ENO2-mSc (cytoplasm)         > SNQ2-mSc (plasma_membrane)      vs   diff  [, ]  n 1041/0  no usable cells (empty well?)
+  [PASS      ] red   PGK1-mSc (cytoplasm)         > PDR5-mSc (plasma_membrane)     0.330 vs 0.304  diff 0.026 [0.018, 0.033]  n 202/193  
+  [MISSING   ] red   PGK1-mSc (cytoplasm)         > SNQ2-mSc (plasma_membrane)      vs   diff  [, ]  n 202/0  no usable cells (empty well?)
+
+2. BACKGROUND STRAIN NEAR ZERO (autofluorescence re-estimated from tuning fields: bfp 28.2, green 31.8, red 9.1)
+   note: bfp: 86 background-strain cells from abnormal-background fields left out of the autofluorescence estimate.
+   note: green: 86 background-strain cells from abnormal-background fields left out of the autofluorescence estimate.
+   note: red: 86 background-strain cells from abnormal-background fields left out of the autofluorescence estimate.
+  [PASS      ] BY4741    bfp   median    -1.0  tolerance ±15.4 (10% of G4 #3-1 154)  n 29  
+  [PASS      ] BY4741    green median    -6.1  tolerance ±9.1 (10% of G1 #1-1 91)  n 29  
+  [PASS      ] BY4741    red   median    -1.5  tolerance ±20.4 (10% of G3 #3-2 204)  n 29  
+  [PASS      ] YDK901-1  bfp   median     1.1  tolerance ±15.4 (10% of G4 #3-1 154)  n 139  
+  [PASS      ] YDK901-1  green median     1.5  tolerance ±9.1 (10% of G1 #1-1 91)  n 139  
+  [PASS      ] YDK901-1  red   median     0.5  tolerance ±20.4 (10% of G3 #3-2 204)  n 139  
+   not expressing in green (median < 5 SD of the background strains), left out of the tolerance: G1 #1-2 (30), G2 #1-2 (8)
+   not expressing in red (median < 5 SD of the background strains), left out of the tolerance: G2 #4-1 (1), G2 #4-2 (2)
+
+VALIDATION PASSED (21 required checks passed, 2 could not be run)
+   !! MISSING reference strain(s), no usable cells: SNQ2-mSc
+   3 report-only pair(s) NOT MET (cytoplasm vs membrane); see above and validation_report.json

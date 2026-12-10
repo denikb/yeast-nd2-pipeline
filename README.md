@@ -8,9 +8,10 @@ wells; groups differ only in which rows of `samples.csv` are theirs.
 It is **not** set up for other microscopes, objectives or plates: cell size, nuclear size,
 background and saturation settings in `config.yaml` were chosen for these images.
 
-**Results:** [Group 3](RESULTS_G3.md). To publish a results page for your group after
-`run_all.py`: `python make_results_page.py results/<group> --group <group>`, then commit
-`RESULTS_<group>.md` and `results_<group>/` (small files only; no images or cells.csv).
+**Results:** [all groups compared](RESULTS_ALL.md) · [Group 3](RESULTS_G3.md). To publish a
+results page for your group after `run_all.py`: `python make_results_page.py results/<group> --group <group>`,
+then commit `RESULTS_<group>.md` and `results_<group>/` (small files only; no images or cells.csv).
+For a whole-plate run: `python make_results_page.py results/full --all` writes `RESULTS_ALL.md` and `results_all/`.
 
 ## 1. Install (once per computer)
 

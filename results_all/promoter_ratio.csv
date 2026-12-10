@@ -1,0 +1,81 @@
+group,channel,metric,test_construct,reference_construct,level,test_clone,reference_clone,n_test,n_reference,ratio,ci_low,ci_high,status
+G1,green,mean,synthetic_green,TEF_green,clone_pair,1,1,729,332,0.06808090639850631,0.06540283825486734,0.07108484594829619,
+G1,green,mean,synthetic_green,TEF_green,clone_pair,1,2,729,1492,0.06318953590666872,0.06127723732788743,0.06509356710166815,
+G1,green,mean,synthetic_green,TEF_green,clone_pair,2,1,417,332,,,,not expressing: synthetic_green #2
+G1,green,mean,synthetic_green,TEF_green,clone_pair,2,2,417,1492,,,,not expressing: synthetic_green #2
+G1,green,mean,synthetic_green,TEF_green,pooled,1+2,1+2,1146,1824,,,,NOT POOLED: not expressing: synthetic_green #2
+G1,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,1,725,328,0.06016344425813975,0.05745922403838555,0.06282426710134169,
+G1,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,2,725,1484,0.0635521404114432,0.06178177238569922,0.06549067449668337,
+G1,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,1,416,328,,,,not expressing: synthetic_green #2
+G1,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,2,416,1484,,,,not expressing: synthetic_green #2
+G1,green,bfp_ratio,synthetic_green,TEF_green,pooled,1+2,1+2,1141,1812,,,,NOT POOLED: not expressing: synthetic_green #2
+G1,red,mean,synthetic_red,TEF_red,clone_pair,1,1,1856,959,0.13079122064491028,0.12790149372587176,0.13386902356275593,
+G1,red,mean,synthetic_red,TEF_red,clone_pair,1,2,1856,965,0.14172631374717687,0.1389804485409612,0.1447518311562194,
+G1,red,mean,synthetic_red,TEF_red,clone_pair,2,1,1057,959,0.14271598172915467,0.13918254231288973,0.14628980829002894,
+G1,red,mean,synthetic_red,TEF_red,clone_pair,2,2,1057,965,0.15464807120499685,0.15077811973321253,0.15843270327144826,
+G1,red,mean,synthetic_red,TEF_red,pooled,1+2,1+2,2913,1924,0.14224100354587996,0.13980612758698427,0.14451300949133328,pooled (clones agree)
+G1,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,1,1852,958,0.146266933484734,0.14282288019642203,0.1497367035384578,
+G1,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,2,1852,963,0.13781512115285935,0.1343089230429311,0.14130194422812958,
+G1,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,1,1054,958,0.13574016721475357,0.13257202217283562,0.1390282915396319,
+G1,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,2,1054,963,0.12789662806435415,0.12456149257012691,0.13123921879158304,
+G1,red,bfp_ratio,synthetic_red,TEF_red,pooled,1+2,1+2,2906,1921,0.13680851047929374,0.13443452674044618,0.13933487355877805,pooled (clones agree)
+G2,green,mean,synthetic_green,TEF_green,clone_pair,1,1,2315,996,0.04772010610558338,0.04675191367517392,0.04870437818850278,
+G2,green,mean,synthetic_green,TEF_green,clone_pair,1,2,2315,577,0.051412438027395424,0.05019244681786054,0.05278208178518449,
+G2,green,mean,synthetic_green,TEF_green,clone_pair,2,1,1726,996,,,,not expressing: synthetic_green #2
+G2,green,mean,synthetic_green,TEF_green,clone_pair,2,2,1726,577,,,,not expressing: synthetic_green #2
+G2,green,mean,synthetic_green,TEF_green,pooled,1+2,1+2,4041,1573,,,,NOT POOLED: not expressing: synthetic_green #2
+G2,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,1,2297,996,0.04481427618667132,0.04379360487909283,0.04582029733413297,
+G2,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,2,2297,574,0.04552293087728893,0.0443509450108756,0.046685766168376004,
+G2,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,1,1719,996,,,,not expressing: synthetic_green #2
+G2,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,2,1719,574,,,,not expressing: synthetic_green #2
+G2,green,bfp_ratio,synthetic_green,TEF_green,pooled,1+2,1+2,4016,1570,,,,NOT POOLED: not expressing: synthetic_green #2
+G2,red,mean,synthetic_red,TEF_red,clone_pair,1,1,1658,1388,,,,not expressing: TEF_red #1
+G2,red,mean,synthetic_red,TEF_red,clone_pair,1,2,1658,1505,,,,not expressing: TEF_red #2
+G2,red,mean,synthetic_red,TEF_red,clone_pair,2,1,2056,1388,,,,not expressing: TEF_red #1
+G2,red,mean,synthetic_red,TEF_red,clone_pair,2,2,2056,1505,,,,not expressing: TEF_red #2
+G2,red,mean,synthetic_red,TEF_red,pooled,1+2,1+2,3714,2893,,,,"NOT POOLED: not expressing: TEF_red #1, TEF_red #2"
+G2,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,1,1657,1388,,,,not expressing: TEF_red #1
+G2,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,2,1657,1505,,,,not expressing: TEF_red #2
+G2,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,1,2047,1388,,,,not expressing: TEF_red #1
+G2,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,2,2047,1505,,,,not expressing: TEF_red #2
+G2,red,bfp_ratio,synthetic_red,TEF_red,pooled,1+2,1+2,3704,2893,,,,"NOT POOLED: not expressing: TEF_red #1, TEF_red #2"
+G3,green,mean,synthetic_green,TEF_green,clone_pair,1,1,336,107,0.2195174075592041,0.20179031595098745,0.24058888794697963,
+G3,green,mean,synthetic_green,TEF_green,clone_pair,1,2,336,386,0.18069616515922265,0.17105732693532044,0.1910224820882512,
+G3,green,mean,synthetic_green,TEF_green,clone_pair,2,1,1610,107,0.2234150136108244,0.2065111611785111,0.24316184332721452,
+G3,green,mean,synthetic_green,TEF_green,clone_pair,2,2,1610,386,0.18390448688031086,0.17667573894296965,0.19133658878696022,
+G3,green,mean,synthetic_green,TEF_green,pooled,1+2,1+2,1946,493,0.19998369717067016,0.19159691794141734,0.21005123222977695,pooled (clones agree)
+G3,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,1,335,105,0.23119197392294918,0.21543818186351785,0.24881361021011902,
+G3,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,2,335,385,0.23541677524132196,0.22561018666269808,0.2460122995634092,
+G3,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,1,1609,105,0.21479939394348688,0.20213239675388328,0.22967667966333205,
+G3,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,2,1609,385,0.21872463731296715,0.2119938206346205,0.22569769915521057,
+G3,green,bfp_ratio,synthetic_green,TEF_green,pooled,1+2,1+2,1944,490,0.22501474693012896,0.21654702176006752,0.23432957691477374,pooled (clones agree)
+G3,red,mean,synthetic_red,TEF_red,clone_pair,1,1,24,532,0.31977172840275914,0.21928292269239288,0.4538436052199424,
+G3,red,mean,synthetic_red,TEF_red,clone_pair,1,2,24,1315,0.33653512409062564,0.2293579486210773,0.48090605381273577,
+G3,red,mean,synthetic_red,TEF_red,clone_pair,2,1,311,532,0.34245144849377757,0.32342480323169714,0.36383856639877815,
+G3,red,mean,synthetic_red,TEF_red,clone_pair,2,2,311,1315,0.36040378331605355,0.34227549818121966,0.37968486441937244,
+G3,red,mean,synthetic_red,TEF_red,pooled,1+2,1+2,335,1847,0.33956884369847506,0.28644986959444546,0.4129632179813062,pooled (clones agree)
+G3,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,1,20,532,0.38783790357083414,0.29893045866378704,0.524636367279341,
+G3,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,2,20,1312,0.4267982479217569,0.3289099423123401,0.5803740308657254,
+G3,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,1,309,532,0.27972297236510646,0.26825671488182157,0.292501254659804,
+G3,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,2,309,1312,0.30782260684092505,0.2961771047197963,0.32017595183080455,
+G3,red,bfp_ratio,synthetic_red,TEF_red,pooled,1+2,1+2,329,1844,,,,NOT POOLED: clones disagree in synthetic_red
+G4,green,mean,synthetic_green,TEF_green,clone_pair,1,1,160,221,0.04273682371950391,0.04027577688848994,0.04534080204817807,
+G4,green,mean,synthetic_green,TEF_green,clone_pair,1,2,160,98,0.0479725269997119,0.04457802009165513,0.051760910036562816,
+G4,green,mean,synthetic_green,TEF_green,clone_pair,2,1,119,221,0.04748968884714677,0.044740616577393984,0.05025635896260041,
+G4,green,mean,synthetic_green,TEF_green,clone_pair,2,2,119,98,0.05330766730303257,0.049701086910168536,0.05741413798798606,
+G4,green,mean,synthetic_green,TEF_green,pooled,1+2,1+2,279,319,0.04771717332198443,0.04560318213112451,0.049998936397334236,pooled (clones agree)
+G4,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,1,158,219,0.04503105637953177,0.04303596232883493,0.047151834494140024,
+G4,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,1,2,158,94,0.05073199849587657,0.04795060135985386,0.05354033245005491,
+G4,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,1,119,219,0.04843245093018538,0.0462882642161841,0.05054301065040754,
+G4,green,bfp_ratio,synthetic_green,TEF_green,clone_pair,2,2,119,94,0.054564010380591686,0.05166645524892306,0.05770234108336892,
+G4,green,bfp_ratio,synthetic_green,TEF_green,pooled,1+2,1+2,277,313,0.04951377666914367,0.047792499019908716,0.051274485390150074,pooled (clones agree)
+G4,red,mean,synthetic_red,TEF_red,clone_pair,1,1,9,1548,,,,not expressing: synthetic_red #1
+G4,red,mean,synthetic_red,TEF_red,clone_pair,1,2,9,23,,,,not expressing: synthetic_red #1
+G4,red,mean,synthetic_red,TEF_red,clone_pair,2,1,80,1548,0.061661947793852215,0.05881547933966786,0.0641824362932442,
+G4,red,mean,synthetic_red,TEF_red,clone_pair,2,2,80,23,0.11837071468406397,0.08999804458987859,0.17713180196118022,
+G4,red,mean,synthetic_red,TEF_red,pooled,1+2,1+2,89,1571,,,,NOT POOLED: not expressing: synthetic_red #1
+G4,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,1,3,1546,,,,not expressing: synthetic_red #1
+G4,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,1,2,3,16,,,,not expressing: synthetic_red #1
+G4,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,1,80,1546,0.06321968731872428,0.060468862592008586,0.0661055090562507,
+G4,red,bfp_ratio,synthetic_red,TEF_red,clone_pair,2,2,80,16,0.07643555142317401,0.07162532897608481,0.0820780342046379,
+G4,red,bfp_ratio,synthetic_red,TEF_red,pooled,1+2,1+2,83,1562,,,,NOT POOLED: not expressing: synthetic_red #1

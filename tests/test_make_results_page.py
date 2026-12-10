@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -89,3 +90,104 @@ def test_copies_small_files_only_and_strips_local_paths(tmp_path):
     assert not any(c.endswith(".svg") for c in copied)
     log = (out / "results_G9" / "analysis_log.json").read_text(encoding="utf-8")
     assert "Users" not in log and json.loads(log)["cells_csv"] == "cells.csv"
+
+
+def _all_run(tmp: Path, groups=("G8", "G9")) -> Path:
+    # Two groups: G8 has a pooled green ratio 0.25; G9 has a dark synthetic clone #2 (TagBFP also
+    # at background) and constructs at 0.31 nuclear fraction (non-nuclear refs up to 0.33).
+    run = tmp / "run"
+    a = run / "analysis"
+    (a / "comparison").mkdir(parents=True)
+    pr, ag, ex, st, loc, nz, lad = [], [], [], [], [], [], []
+    for g in groups:
+        dark = g == "G9"
+        pr.append(dict(group=g, channel="green", metric="mean", test_construct="s", reference_construct="t",
+                       level="pooled", test_clone="", reference_clone="", n_test=100, n_reference=90,
+                       ratio=float("nan") if dark else 0.25, ci_low=float("nan") if dark else 0.2,
+                       ci_high=float("nan") if dark else 0.3,
+                       status="NOT POOLED: not expressing: s #2" if dark else "pooled (clones agree)"))
+        ag.append(dict(group=g, construct="s", channel="green", metric="mean", clone_a=1, clone_b=2, n_a=50,
+                       n_b=50, ratio_a_over_b=float("nan") if dark else 1.0, ci_low=0.9, ci_high=1.1,
+                       disagree=dark, note="not expressing: #2" if dark else ""))
+        for c, prom, k, mean in (("s", "synthetic", 1, 100.0), ("s", "synthetic", 2, 2.0 if dark else 110.0),
+                                 ("t", "TEF", 1, 400.0 if dark else 4000.0), ("t", "TEF", 2, 420.0 if dark else 4100.0)):
+            off = dark and c == "s" and k == 2
+            ex.append(dict(role="sample", group=g, strain=f"{g} {c}{k}", construct=c, promoter=prom, clone=k,
+                           channel="green", metric="mean", unit=f"{c} #{k}", n=50, mean=mean, ci_low=mean * 0.9,
+                           ci_high=mean * 1.1, low_n=False, expressing=not off))
+            st.append(dict(group=g, construct=c, clone=k, strain=f"{g} {c}{k}", channel="green", n=50,
+                           median=mean, background_sd=8.0, threshold=40.0, bfp_median=-5.0 if off else 300.0,
+                           expressing=not off))
+            loc.append(dict(role="sample", group=g, unit=f"{c} #{k}", strain=f"{g} {c}{k}", construct=c, clone=k,
+                            channel="green", expected_localisation="nucleus", n=50,
+                            nuc_fraction_median=float("nan") if off else (0.31 if dark else 0.5),
+                            ci_low=0.3, ci_high=0.6, expressing=not off,
+                            bracket="not expressing: no signal to localise" if off else
+                            ("between non-nuclear and nuclear references" if dark else "within/above nuclear references")))
+            nz.append(dict(role="sample", group=g, unit=f"{c} #{k}", strain=f"{g} {c}{k}", construct=c, promoter=prom,
+                           clone=k, channel="green", metric="mean", n=50, mean=mean, cv=0.3, cv_ci_low=0.2,
+                           cv_ci_high=0.4, cv2=float("nan") if off else 0.09, cv2_ci_low=0.05, cv2_ci_high=0.12,
+                           n_nonpositive=0, n_bfp_negative_excluded=0, low_n=False, expressing=not off))
+            lad.append(dict(channel="green", kind="sample", ladder_rank=None, group=g, name=c, clone=k, n=50,
+                            integrated_mean=mean * 100, ci_low=mean * 90, ci_high=mean * 110,
+                            n_saturated_excluded=0, order_check=None, expressing=not off))
+    for strain, exp, f in (("N-mNG", "nucleus", 0.45), ("C-mNG", "cytoplasm", 0.33)):
+        loc.append(dict(role="localisation_reference", group="", unit=strain, strain=strain, construct="", clone="",
+                        channel="green", expected_localisation=exp, n=40, nuc_fraction_median=f, ci_low=f - 0.01,
+                        ci_high=f + 0.01, expressing=True, bracket=""))
+    for name, rows in (("promoter_ratio", pr), ("clone_agreement", ag), ("expression", ex),
+                       ("expression_status", st), ("localisation", loc), ("noise", nz), ("ladder", lad)):
+        pd.DataFrame(rows).to_csv(a / f"{name}.csv", index=False)
+    pd.DataFrame([dict(kind="primary", strain="A-mNG", from_channel="green", to_channel="red", n=40,
+                       coefficient=0.001, ci_low=0.0, ci_high=0.002, warn=False)]).to_csv(a / "bleedthrough.csv", index=False)
+    pd.DataFrame([{"channel": "green", "BY_mean": 1.0, "BY_sd": 8.0, "BY_n": 20, "z": 0.5, "disagree": False}]
+                 ).to_csv(a / "background_strains.csv", index=False)
+    pd.DataFrame([dict(bfp_positive_min_bfp_mean=42.0)]).to_csv(a / "settings_used.csv", index=False)
+    (a / "summary.txt").write_text("summary\n", encoding="utf-8")
+    (a / "analysis_log.json").write_text(json.dumps(
+        {"cells_csv": "C:\\Users\\someone\\secret\\cells.csv",
+         "analysis_settings": {"expressing_sd": 5.0, "min_cells_per_clone": 20}}), encoding="utf-8")
+    (a / "comparison" / "overview.png").write_bytes(b"\x89PNG fake")
+    (a / "comparison" / "overview.svg").write_text("<svg/>", encoding="utf-8")
+    pd.DataFrame([{"group": g} for g in groups]).to_csv(a / "comparison" / "groups_summary.csv", index=False)
+    (run / "run_log.json").write_text(json.dumps(
+        {"excluded_fields": [{"well": "A6", "image_file": "x.nd2", "position_index": 2, "reason": "too crowded"}],
+         "background_outliers": [1, 2], "config": {"qc": {"bg_outlier": {"affects_passed_filters": False}}}}),
+        encoding="utf-8")
+    (run / "validation_report.json").write_text(json.dumps(
+        {"passed": True, "n_failed": 0, "n_unresolved": 0, "n_report_only_not_met": 0,
+         "missing_reference_strains": []}), encoding="utf-8")
+    return run
+
+
+def test_all_groups_page_numbers_come_from_tables(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    md = mrp.build_all(_all_run(tmp_path), out)
+    page = md.read_text(encoding="utf-8")
+    assert md.name == "RESULTS_ALL.md" and page.startswith("# Results - all groups (G8, G9)")
+    assert "| G8 | **0.250** (0.200 – 0.300) |" in page                       # glance, from the CSV
+    assert "| G9 | no ratio (not expressing: s #2) |" in page                  # not invented
+    assert "1 of 8 clones are **not expressing**" in page
+    assert "TagBFP also at background (-5)" in page                          # dark clone, no BFP either
+    assert "**TEF, green: 10-fold** between groups" in page                  # same construct, other group
+    assert "**Not nuclear: G9 s (0.31), G9 t (0.31).**" in page               # closer to non-nuclear refs
+    assert "A6 position 2 - too crowded" in page
+    assert "![Overview](results_all/figures/overview.png)" in page
+    assert "Cell-to-cell variation" not in page                              # figure absent -> no section
+
+
+def test_all_groups_page_copies_small_files_only(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    mrp.build_all(_all_run(tmp_path), out)
+    copied = {q.relative_to(out / "results_all").as_posix() for q in (out / "results_all").rglob("*") if q.is_file()}
+    assert {"figures/overview.png", "groups_summary.csv", "expression_status.csv"} <= copied
+    assert not any(c.endswith(".svg") for c in copied)
+    log = (out / "results_all" / "analysis_log.json").read_text(encoding="utf-8")
+    assert "Users" not in log
+
+
+def test_all_groups_page_needs_several_groups(tmp_path):
+    with pytest.raises(SystemExit):
+        mrp.build_all(_all_run(tmp_path, groups=("G8",)), tmp_path)

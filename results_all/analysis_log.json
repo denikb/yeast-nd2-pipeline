@@ -1,0 +1,94 @@
+{
+ "cells_csv": "cells.csv",
+ "cells_csv_sha256": "f05608fcdf66af2ae3467b96859b824b1e13b1cf49275b8dcd916d29413bf8c8",
+ "group": null,
+ "groups_in_csv": [
+  "G1",
+  "G2",
+  "G3",
+  "G4"
+ ],
+ "analysis_settings": {
+  "field_sets": [
+   "tuning",
+   "validation"
+  ],
+  "promoter_test": "synthetic",
+  "promoter_reference": "TEF",
+  "bootstrap_n": 2000,
+  "ci_level": 0.95,
+  "random_seed": 20261210,
+  "min_cells_per_clone": 20,
+  "bfp_positive_sd": 5.0,
+  "expressing_sd": 5.0,
+  "clone_disagree_relative": 0.25,
+  "ladder": [
+   "PGK1",
+   "ENO2",
+   "CDC19"
+  ],
+  "bleedthrough_strains": [
+   "ENO2"
+  ],
+  "bleedthrough_check_strains": [
+   "PGK1"
+  ],
+  "bleedthrough_warn": 0.02,
+  "background_strains": [
+   "BY4741",
+   "YDK901-1"
+  ],
+  "background_disagree_z": 3.0,
+  "background_disagree_relative": 0.25,
+  "hist_bins": 40,
+  "hist_log_range_quantiles": [
+   0.005,
+   0.995
+  ],
+  "figure_dpi": 200,
+  "colors": {
+   "test": "#257de0",
+   "reference": "#f47230",
+   "control": "#8c8c8c",
+   "accent": "#00b894"
+  }
+ },
+ "versions": {
+  "numpy": "2.0.2",
+  "pandas": "3.1.2",
+  "matplotlib": "3.11.2"
+ },
+ "tables": {
+  "expression_status": 32,
+  "expression": 77,
+  "clone_agreement": 32,
+  "promoter_ratio": 80,
+  "ladder": 38,
+  "localisation": 45,
+  "bleedthrough": 8,
+  "background_strains": 3,
+  "noise": 77,
+  "settings_used": 1
+ },
+ "figures": [
+  "overview.png",
+  "overview.svg",
+  "compare_promoter_ratio.png",
+  "compare_promoter_ratio.svg",
+  "compare_expression.png",
+  "compare_expression.svg",
+  "compare_hist_expression.png",
+  "compare_hist_expression.svg",
+  "compare_hist_normalised.png",
+  "compare_hist_normalised.svg",
+  "compare_noise_cv2.png",
+  "compare_noise_cv2.svg",
+  "compare_cv2_vs_mean.png",
+  "compare_cv2_vs_mean.svg",
+  "compare_ladder.png",
+  "compare_ladder.svg",
+  "compare_localisation.png",
+  "compare_localisation.svg",
+  "groups_summary.csv"
+ ]
+}
