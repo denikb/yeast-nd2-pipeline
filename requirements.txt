@@ -1,0 +1,10 @@
+# Pinned for reproducibility. cellpose 4.x removed the cyto3 model, so 3.x is required.
+cellpose==3.1.1.2
+nd2==0.10.3
+numpy<2.3
+scikit-image>=0.24
+scipy>=1.11
+pandas>=2.1
+pyyaml>=6
+matplotlib>=3.8
+pytest>=8

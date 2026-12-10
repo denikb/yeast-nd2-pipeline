@@ -1,0 +1,16 @@
+# Environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated output: regenerate with run_all.py from the ND2 files
+results/
+previews/
+
+# Microscopy data and documents never go into the repository
+*.nd2
+*.pdf
+*.docx
+*.pptx
+*.xlsx

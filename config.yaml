@@ -1,0 +1,252 @@
+# Pipeline configuration. Every tunable value lives here — no magic numbers in code.
+# Only the sections needed so far are present; later modules add their own.
+
+# --- Files → wells (samples.map_files) -------------------------------------
+# Confirmed by the user 2026-12-10: well comes from the FILENAME; the Seq
+# number is acquisition order only. The field-of-view names stored inside
+# each file (e.g. 'E01_0002') must name the same well, or the run stops.
+files:
+  filename_regex: '^Well(?P<row>[A-Z])(?P<col>\d+)_Seq(?P<seq>\d+)\.nd2$'
+  position_name_regex: '^(?P<row>[A-Z])(?P<col>\d+)_(?P<pos>\d+)$'
+  # Files in the ND2 folder that are deliberately not wells. Anything else
+  # that fails filename_regex stops the run.
+  ignore: [Dark-noise.nd2]
+  dark_frame: Dark-noise.nd2
+
+# --- Z handling (io_nd2.project_z) -----------------------------------------
+# Applied identically to every image. One of: max, sum, mean.
+# The 2026-12-09 session has ONE focal plane per field (no z-stack), so both
+# projections are the identity there; the pipeline still records the choice
+# and refuses to mix images with different numbers of planes.
+projection:
+  segmentation: max     # image Cellpose sees (brightfield)
+  measurement: sum      # image intensities are measured on (preserves total signal)
+
+# --- Cell segmentation (segment.segment_cells) ------------------------------
+segmentation:
+  method: cellpose        # cellpose | watershed  (watershed = classical fallback)
+  cellpose:
+    model: cyto3
+    diameter_um: 4.5      # typical haploid yeast cell; converted to px with the file's pixel size
+    flow_threshold: 0.4   # higher = accept less "cell-like" shapes (Cellpose default 0.4)
+    cellprob_threshold: 0.0  # lower = larger / more masks (Cellpose default 0.0)
+    use_gpu: false
+    normalize_percentiles: [1.0, 99.0]  # brightfield contrast stretch before the network
+  watershed:
+    smoothing_sigma_um: 0.2     # Gaussian blur before edge detection
+    texture_window_um: 0.6      # window for local standard deviation (cells are textured, background flat)
+    closing_radius_um: 0.4      # closes gaps in the cell wall outline
+    min_seed_distance_um: 1.6   # minimum distance between two cell centres
+    min_fragment_area_um2: 1.0  # drop specks smaller than this (NOT the QC area filter)
+
+# --- Nuclear segmentation (segment.segment_nuclei) --------------------------
+# Chosen by the user 2026-12-10: reporter_threshold.
+# !! CIRCULAR: the nucleus is drawn from the same channel that is measured.
+# !! The mask follows bright signal, so nuclear fraction is biased UPWARD,
+# !! most for diffuse (cytoplasmic) strains. Every output row records this.
+# It is applied identically to every cell of every strain, once per reporter
+# channel (green-defined nucleus for green measurements, red for red).
+nuclear_segmentation:
+  method: reporter_threshold
+  reporter_threshold:
+    smoothing_sigma_um: 0.15    # Gaussian blur of the reporter before thresholding
+    interior_erosion_um: 0.4    # shrink the cell first so membrane signal (PDR5/SNQ2) can't become "nucleus"
+    threshold: otsu             # per-cell Otsu on interior pixels
+    # Size cap, set A PRIORI from published yeast biology (user decision
+    # 2026-12-10), NOT from these images. Per cell:
+    #   nucleus volume = nc_volume_ratio x cell volume   (both treated as spheres,
+    #   cell radius from its projected area), so
+    #   nucleus radius = cell radius x nc_volume_ratio^(1/3) + psf_margin_um
+    #   cap area       = pi x nucleus radius^2
+    # If the Otsu region is larger than the cap, the threshold is raised until
+    # the bright region around the peak fits, and flag_nuc_capped is set.
+    # Do NOT tune these values on the data; see field_split below.
+    nc_volume_ratio: 0.08   # nuclear:cell volume ~0.07-0.08 in S. cerevisiae, constant with cell size
+                            # (Jorgensen et al. 2007, Mol Biol Cell 18:3523)
+    psf_margin_um: 0.1      # ~half the lateral PSF FWHM (0.51*λ/NA = 0.51*0.525/1.4 ≈ 0.19 µm)
+    min_area_um2: 0.3           # nucleus smaller than this -> flag_nuc_fail
+
+# --- Image background (background.estimate_background) ----------------------
+# Step 1 of 2. Estimated per image and per channel from CELL-FREE pixels of
+# that same image, and subtracted pixel-wise before anything is measured.
+background:
+  method: tiled_median        # tiled_median (follows uneven illumination) | global_median
+  exclusion_margin_um: 2.0    # ignore pixels this close to any segmented object (widefield halo)
+  tile_um: 25.0               # tile size for tiled_median (~230 px here)
+  min_free_fraction_tile: 0.3 # a tile needs this share of cell-free pixels, else it is filled from neighbours
+  min_free_fraction_image: 0.2  # less cell-free area than this -> image flagged bg_crowded
+  dark_offset_tolerance: 5.0  # counts; background below (dark-frame mean - this) is reported as suspicious
+
+# --- Autofluorescence (background.estimate_autofluorescence) ----------------
+# Step 2 of 2, independent of step 1. Per-cell mean of untagged cells (after
+# step 1), per channel, subtracted from every cell's per-cell mean.
+# Strains with role 'background' in samples.csv are the inputs.
+autofluorescence:
+  primary: BY4741             # the untagged parent strain named in the brief
+  secondary: YDK901-1         # second, independent background control
+  combine: mean_if_agree      # mean_if_agree: pool the two only if they agree; else use primary and report
+                              # primary_only: always primary, still compare and report
+  # The two "disagree" when BOTH hold: the difference is statistically clear
+  # AND practically large. Either alone is not enough.
+  disagree_z: 3.0             # |a-b| > z * sqrt(se_a^2 + se_b^2)
+  disagree_relative: 0.25     # |a-b| / mean(a, b) > this
+
+# --- Cell filters and field QC (qc.py) ---------------------------------------
+# Filtered cells STAY in the per-cell table with boolean flag columns; each
+# filter is counted separately per image in the run log.
+qc:
+  # Accepted cell area. Haploid yeast ~4-5 µm across -> ~13-20 µm² projected,
+  # a little more with the outline drawn on the bright halo. Below 15: debris
+  # and small unseparated buds (no nucleus of their own). Above 60: merged
+  # clumps. Set from cell size, not from any fluorescence result.
+  area_um2: [15.0, 60.0]
+  # Channels whose saturated pixels exclude a cell (brightfield is never measured).
+  saturation_channels: [bfp, green, red]
+  # Field-level background outliers. Per channel, a field's background median
+  # is compared with all fields of the run in the same exposure group:
+  # flagged if BOTH robust z (median/MAD) and relative deviation exceed these.
+  bg_outlier:
+    robust_z: 5.0
+    min_relative_deviation: 0.15
+    # true: a field flagged in ANY channel counts as abnormal in ALL channels
+    # (dimmer illumination, a bubble or less medium affect every channel).
+    # Decided by the user 2026-12-10 AFTER seeing BY4741 field 0 dim in all
+    # channels but only flagged in green/BFP (red -12%, under the 15% line).
+    # Effect: removes a 3-10 count red autofluorescence disagreement.
+    whole_field: true
+    # Typical background level = median of the shared CONTROL wells only, so
+    # each group's flags stay the same whichever other groups are in the run.
+    reference_roles: [intensity_reference, localisation_reference, background]
+    # Cells in flagged fields are ALWAYS excluded from the autofluorescence
+    # estimate (for that channel). true = also exclude them from passed_filters.
+    affects_passed_filters: false
+
+# --- validate.py: checks run ONLY on held-out validation fields -------------
+validation:
+  field_set: validation
+  # cells used: passed_filters and not in an abnormal-background field
+  min_cells_per_strain: 20          # fewer -> that strain's checks FAIL (cannot be judged)
+  # Nuclear-localisation ordering, per reporter channel, on <ch>_nuc_fraction.
+  # Every strain of `higher` is compared with every strain of `lower`.
+  # required: false -> printed and saved, but never fails the validation.
+  # DECIDED AFTER SEEING THE RESULT (user, 2026-12-10): the brief asked for the
+  # full order nucleus > cytoplasm > membrane. On the held-out fields all
+  # nucleus-vs-cytoplasm pairs passed clearly (differences 0.04-0.24), but
+  # cytoplasm-vs-membrane differences were <= 0.04 and 3 of 9 pairs were wrong
+  # or unresolved: without a nuclear marker, the mask holds ~30-35% of the
+  # signal of ANY non-nuclear protein. Only the nucleus-vs-rest distinction is
+  # used for interpretation, so only it is required.
+  ordering_pairs:
+    - {higher: nucleus, lower: cytoplasm, required: true}
+    - {higher: nucleus, lower: plasma_membrane, required: true}
+    - {higher: cytoplasm, lower: plasma_membrane, required: false}
+  ordering_roles: [localisation_reference, intensity_reference]   # samples are NOT used
+  bootstrap_n: 2000
+  ci_level: 0.95
+  # true: a pair in the right order whose CI of the median difference still
+  # includes 0 also FAILS (separation not shown). false: it only warns.
+  require_resolved: true
+  # A reference strain with ZERO usable validation cells (e.g. an empty well):
+  #   report -> its pairs are shown as MISSING and do not fail; the run still
+  #             FAILS if, for a required pair, no strain on one side could be
+  #             compared at all. 1..min_cells_per_strain-1 cells is still FAIL.
+  #   fail   -> its pairs FAIL.
+  # DECIDED AFTER SEEING THE RESULT (user, 2026-12-10): well H6 (SNQ2-mSc) has
+  # no cells in any field (debris only), so red relies on PDR5-mSc alone as
+  # membrane reference.
+  missing_reference: report
+  random_seed: 20261210
+  # Background strain near zero, per fluorescence channel. Autofluorescence is
+  # RE-ESTIMATED from tuning fields only and applied to the validation cells'
+  # image-background-corrected means, so this is a genuine held-out test.
+  # Pass if |median| <= fraction x median signal of the dimmest sample
+  # construct in that channel (BFP: dimmest sample BFP).
+  near_zero_strain: BY4741
+  also_report_strains: [YDK901-1]   # reported, not required
+  near_zero_fraction_of_dimmest_sample: 0.10
+
+# --- Held-out validation (user decision 2026-12-10) -------------------------
+# Every well has up to 4 fields of view. Fields in tuning_positions may be
+# looked at (previews, parameter checks). Fields in validation_positions are
+# used ONLY by validate.py; previews refuse them unless explicitly overridden.
+# Any setting changed after looking at validation fields invalidates the
+# validation. (Before this split existed, only position 0 had been viewed.)
+field_split:
+  tuning_positions: [0, 1]
+  validation_positions: [2, 3]
+
+# --- Sample sheet (samples.load_sample_sheet) ------------------------------
+sample_sheet:
+  path: samples.csv
+  roles: [sample, intensity_reference, localisation_reference, background, other]
+  reporter_channels: [green, red, none]
+  localisations: [nucleus, cytoplasm, plasma_membrane, none]
+
+# --- Channel-role assignment (io_nd2.assign_channel_roles) -----------------
+# A channel gets a role if ANY rule matches: a name token (case-insensitive,
+# must not be glued to other letters: 'GFP' matches 'GFP10_60x', 'BF' does NOT
+# match 'BFP10_60x'), emission/excitation wavelength within [lo, hi] nm, or a
+# modality flag. Each role must hit exactly one channel, otherwise the
+# pipeline stops and prints the evidence.
+#
+# Checked against the 2026-12-09 session (Nikon Ti, Hamamatsu Flash4.0):
+#   GFP10_60x (ExW 470) | mCh10_60x (ExW 555) | BFP10_60x (ExW 395) | Brightfield_60x
+# These files record NO emission wavelength, so excitation lines are used.
+channel_roles:
+  brightfield:
+    name_tokens: [BF, DIC, Brightfield, TL, Trans]
+    modality: [brightfield, DIC]
+  bfp:
+    name_tokens: [BFP, TagBFP, DAPI]
+    excitation_nm: [380, 410]
+    emission_nm: [430, 480]
+  green:
+    name_tokens: [GFP, mNG, mNeonGreen, FITC]
+    excitation_nm: [460, 500]
+    emission_nm: [500, 550]
+  red:
+    name_tokens: [RFP, mCh, mCherry, mSc, mScarlet, TRITC]
+    excitation_nm: [540, 580]
+    emission_nm: [570, 650]
+
+# --- analyse.py / plots.py: read ONLY cells.csv ------------------------------
+analysis:
+  field_sets: [tuning, validation]   # all fields; validation already passed
+  # Promoter comparison per group: ratio = test / reference, per reporter channel.
+  promoter_test: synthetic
+  promoter_reference: TEF
+  # Cells: passed_filters only. Statistic per clone = mean over cells.
+  bootstrap_n: 2000
+  ci_level: 0.95
+  random_seed: 20261210
+  min_cells_per_clone: 20      # fewer -> estimates kept but marked LOW_N
+  # BFP-normalised values (<ch>_bfp_ratio) divide by TagBFP. A cell whose BFP is
+  # within this many SD of the BFP of the background strains (no TagBFP) is
+  # TagBFP-negative: excluded from BFP-normalised numbers ONLY (raw numbers keep
+  # it), and counted. Added 2026-12-10 after a few near-zero-BFP cells gave
+  # TEF_red #2 a BFP-normalised CV of 2.5.
+  bfp_positive_sd: 5.0
+  # Two clones of one construct "disagree" if the CI of their ratio excludes 1
+  # AND they differ by more than this fraction. Disagreeing clones are not pooled.
+  clone_disagree_relative: 0.25
+  # Intensity ladder, highest first (expected order of total fluorescence per cell).
+  ladder: [PGK1, ENO2, CDC19]
+  # Bleed-through: single-colour strains; signal in the OTHER channel per unit
+  # signal in the own channel (slope through origin, corrected means).
+  bleedthrough_strains: [ENO2]        # primary
+  bleedthrough_check_strains: [PGK1]  # check (saturated cells already excluded)
+  bleedthrough_warn: 0.02             # warn if coefficient above 2 %
+  # Background strains: compared, never averaged (image-background-corrected
+  # *_bgonly means, abnormal-background fields excluded).
+  background_strains: [BY4741, YDK901-1]
+  background_disagree_z: 3.0
+  background_disagree_relative: 0.25
+  # Plots
+  hist_bins: 40
+  hist_log_range_quantiles: [0.005, 0.995]   # shared x-range per channel
+  figure_dpi: 200
+  colors:                     # dataviz reference palette, slots 1-3 (all-pairs CVD-safe)
+    test: '#257de0'           # synthetic promoter
+    reference: '#f47230'      # TEF
+    control: '#8c8c8c'        # references / ladder (neutral)
+    accent: '#00b894'

@@ -1,0 +1,57 @@
+well,row,col,strain,group,promoter,reporter_channel,fluorophore,construct,clone,role,expected_localisation
+A1,A,1,,,,,,,,other,
+A2,A,2,,,,,,,,other,
+A3,A,3,,,,,,,,other,
+A4,A,4,,,,,,,,other,
+A5,A,5,,,,,,,,other,
+A6,A,6,,,,,,,,other,
+A7,A,7,,,,,,,,other,
+B1,B,1,,,,,,,,other,
+B2,B,2,,,,,,,,other,
+B3,B,3,PGK1-mNG,control,native,green,mNeonGreen,PGK1-mNG,,intensity_reference,cytoplasm
+B4,B,4,PGK1-mSc,control,native,red,mScarlet-I,PGK1-mSc,,intensity_reference,cytoplasm
+B5,B,5,MSN5-mNG,control,native,green,mNeonGreen,MSN5-mNG,,localisation_reference,nucleus
+B6,B,6,MSN5-mSc,control,native,red,mScarlet-I,MSN5-mSc,,localisation_reference,nucleus
+B7,B,7,,,,,,,,other,
+C1,C,1,,,,,,,,other,
+C2,C,2,,,,,,,,other,
+C3,C,3,,,,,,,,other,
+C4,C,4,,,,,,,,other,
+C5,C,5,,,,,,,,other,
+C6,C,6,,,,,,,,other,
+C7,C,7,,,,,,,,other,
+D1,D,1,,,,,,,,other,
+D2,D,2,,,,,,,,other,
+D3,D,3,ENO2-mNG,control,native,green,mNeonGreen,ENO2-mNG,,intensity_reference,cytoplasm
+D4,D,4,ENO2-mSc,control,native,red,mScarlet-I,ENO2-mSc,,intensity_reference,cytoplasm
+D5,D,5,SEM1-mNG,control,native,green,mNeonGreen,SEM1-mNG,,localisation_reference,nucleus
+D6,D,6,SEM1-mSc,control,native,red,mScarlet-I,SEM1-mSc,,localisation_reference,nucleus
+D7,D,7,,,,,,,,other,
+E1,E,1,G3 #1-1,G3,synthetic,green,mNeonGreen,synthetic_green,1,sample,nucleus
+E2,E,2,G3 #1-2,G3,synthetic,green,mNeonGreen,synthetic_green,2,sample,nucleus
+E3,E,3,G3 #2-1,G3,TEF,green,mNeonGreen,TEF_green,1,sample,nucleus
+E4,E,4,G3 #2-2,G3,TEF,green,mNeonGreen,TEF_green,2,sample,nucleus
+E5,E,5,G3 #3-1,G3,synthetic,red,mScarlet-I,synthetic_red,1,sample,nucleus
+E6,E,6,G3 #3-2,G3,synthetic,red,mScarlet-I,synthetic_red,2,sample,nucleus
+E7,E,7,,,,,,,,other,
+F1,F,1,G3 #4-1,G3,TEF,red,mScarlet-I,TEF_red,1,sample,nucleus
+F2,F,2,G3 #4-2,G3,TEF,red,mScarlet-I,TEF_red,2,sample,nucleus
+F3,F,3,CDC19-mNG,control,native,green,mNeonGreen,CDC19-mNG,,intensity_reference,cytoplasm
+F4,F,4,CDC19-mSc,control,native,red,mScarlet-I,CDC19-mSc,,intensity_reference,cytoplasm
+F5,F,5,PDR5-mNG,control,native,green,mNeonGreen,PDR5-mNG,,localisation_reference,plasma_membrane
+F6,F,6,PDR5-mSc,control,native,red,mScarlet-I,PDR5-mSc,,localisation_reference,plasma_membrane
+F7,F,7,,,,,,,,other,
+G1,G,1,,,,,,,,other,
+G2,G,2,,,,,,,,other,
+G3,G,3,,,,,,,,other,
+G4,G,4,,,,,,,,other,
+G5,G,5,,,,,,,,other,
+G6,G,6,,,,,,,,other,
+G7,G,7,,,,,,,,other,
+H1,H,1,,,,,,,,other,
+H2,H,2,,,,,,,,other,
+H3,H,3,BY4741,control,,none,,BY4741,,background,none
+H4,H,4,YDK901-1,control,,none,,YDK901-1,,background,none
+H5,H,5,SNQ2-mNG,control,native,green,mNeonGreen,SNQ2-mNG,,localisation_reference,plasma_membrane
+H6,H,6,SNQ2-mSc,control,native,red,mScarlet-I,SNQ2-mSc,,localisation_reference,plasma_membrane
+H7,H,7,,,,,,,,other,
