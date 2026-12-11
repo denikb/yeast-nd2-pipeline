@@ -49,6 +49,9 @@ FIGURES = [
     ("spread", "Cell-to-cell variation",
      "Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI. Unitless, so "
      "both colours share one axis."),
+    ("noise_vs_brightness", "Spread vs brightness",
+     "Spread of every clone (CV, as %) against its mean brightness, log axis, with the control strains in "
+     "grey. Dimmer strains tend to vary more, so compare promoters at similar brightness."),
     ("cv2_vs_mean", "Noise vs expression level",
      "CV² against mean expression for every clone (coloured) and control strain (grey). "
      "Noise falls as expression rises, so a weaker promoter is expected to look noisier; "
@@ -344,7 +347,10 @@ def sec_caveats(d, notes) -> str:
 # ------------------------------------------------------ all groups compared --
 
 COMPARE_FIGURES = [
-    ("overview", "Overview",
+    ("compare_overview", "Overview",
+     "Synthetic / TEF1 per group, then brightness, spread and nuclear share of every clone, green and red "
+     "side by side. The figures below give the numbers."),
+    ("overview", "Overview, detailed",
      "A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey triangle where "
      "a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, "
      "one colour per panel because green and red counts are not comparable. D-E: noise against "
@@ -358,6 +364,9 @@ COMPARE_FIGURES = [
      "colour; not-expressing clones get a note instead of a bar. n per clone under each bar."),
     ("compare_spread", "Cell-to-cell variation",
      "Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI, one scale for every panel."),
+    ("compare_noise_vs_brightness", "Spread vs brightness",
+     "Spread of every clone (CV, as %) against its mean brightness, log axis, one row per group, with the "
+     "control strains in grey. Dimmer strains tend to vary more, so compare promoters at similar brightness."),
     ("compare_cv2_vs_mean", "Noise vs expression level",
      "Every clone (colour = promoter, shape = group) and the control strains (grey). Noise falls as "
      "expression rises, so compare promoters against this trend."),
@@ -715,7 +724,8 @@ def build_all(run_dir: Path, dest: Path) -> Path:
         f"[`summary.txt`]({rel}/summary.txt), [`groups_summary.csv`]({rel}/groups_summary.csv) and the CSV "
         f"tables in [`{rel}/`]({rel}/).",
         sec_glance_all(d),
-        f"![Overview]({rel}/figures/overview.png)" if (out_dir / "figures" / "overview.png").exists() else "",
+        next((f"![Overview]({rel}/figures/{p})" for p in ("compare_overview.png", "overview.png")
+              if (out_dir / "figures" / p).exists()), ""),
         sec_provenance(d, "all", dest),
         sec_ratio_all(d), e_txt, l_txt, z_txt, lad_txt, sec_controls(d).replace("## 5. Controls", "## 6. Controls"),
         sec_caveats_all(d, n1 + n2 + n3 + n4),

@@ -177,7 +177,8 @@ def test_all_groups_page_numbers_come_from_tables(tmp_path):
     assert "**TEF, green: 10-fold** between groups" in page                  # same construct, other group
     assert "**Not nuclear: G9 s (0.31), G9 t (0.31).**" in page               # closer to non-nuclear refs
     assert "A6 position 2 - too crowded" in page
-    assert "![Overview](results_all/figures/overview.png)" in page
+    assert "![Overview](results_all/figures/compare_overview.png)" in page              # drawn, at the top
+    assert "![Overview, detailed](results_all/figures/overview.png)" in page            # the run's own, kept
     assert "![Expression per clone](results_all/figures/compare_brightness.png)" in page   # drawn
     assert "### Noise vs expression level" not in page                       # figure absent -> no section
 
@@ -188,7 +189,8 @@ def test_all_groups_page_copies_small_files_only(tmp_path):
     mrp.build_all(_all_run(tmp_path), out)
     copied = {q.relative_to(out / "results_all").as_posix() for q in (out / "results_all").rglob("*") if q.is_file()}
     assert {"figures/overview.png", "groups_summary.csv", "expression_status.csv"} <= copied
-    assert {f"figures/compare_{s}.png" for s in ("promoter_strength", "brightness", "spread", "nucleus")} <= copied
+    assert {f"figures/compare_{s}.png" for s in ("promoter_strength", "brightness", "spread", "nucleus",
+                                                 "noise_vs_brightness", "overview")} <= copied
     assert not any(c.endswith(".svg") for c in copied)
     log = (out / "results_all" / "analysis_log.json").read_text(encoding="utf-8")
     assert "Users" not in log

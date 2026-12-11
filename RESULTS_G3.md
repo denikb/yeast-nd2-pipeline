@@ -184,6 +184,12 @@ Mean fluorescence per cell of every clone with 95% CI. Green and red are on sepa
 
 Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI. Unitless, so both colours share one axis.
 
+### Spread vs brightness
+
+![Spread vs brightness](results_G3/figures/noise_vs_brightness_G3.png)
+
+Spread of every clone (CV, as %) against its mean brightness, log axis, with the control strains in grey. Dimmer strains tend to vary more, so compare promoters at similar brightness.
+
 ### Noise vs expression level
 
 ![Noise vs expression level](results_G3/figures/cv2_vs_mean_G3.png)

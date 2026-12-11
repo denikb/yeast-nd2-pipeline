@@ -17,7 +17,7 @@ Synthetic / TEF1 expression (raw, pooled clones, 95% CI):
 - 5 of 32 clones are **not expressing** their reporter (see section 2); no ratio, noise or localisation is given for them.
 - Validation on held-out fields: passed.
 
-![Overview](results_all/figures/overview.png)
+![Overview](results_all/figures/compare_overview.png)
 
 ## About this run
 
@@ -30,7 +30,7 @@ Synthetic / TEF1 expression (raw, pooled clones, 95% CI):
 | Objects segmented / passing filters | 60980 / 38181 |
 | Validation (held-out fields) | **passed** (0 failed, 0 unresolved, 3 report-only checks not met; reference strains with no usable cells: SNQ2-mSc) |
 | Pipeline code fingerprint | `caaa6e8b1ad49555` |
-| Repository commit when this page was built | `961c253` |
+| Repository commit when this page was built | `9ac26f1` |
 | cells.csv SHA-256 | `f05608fcdf66af2a…` |
 
 ## 1. Synthetic promoter vs TEF1, per group
@@ -394,11 +394,17 @@ Mean **total** fluorescence per cell (integrated), compared within each colour.
 
 ## Figures
 
-Drawn by `simple_plots.py` from the tables in [`results_all/`](results_all/), except *Overview* and *Noise vs expression level*, the run's own figures. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
+Drawn by `simple_plots.py` from the tables in [`results_all/`](results_all/), except *Overview, detailed* and *Noise vs expression level*, the run's own figures. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
 
 ### Overview
 
-![Overview](results_all/figures/overview.png)
+![Overview](results_all/figures/compare_overview.png)
+
+Synthetic / TEF1 per group, then brightness, spread and nuclear share of every clone, green and red side by side. The figures below give the numbers.
+
+### Overview, detailed
+
+![Overview, detailed](results_all/figures/overview.png)
 
 A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey triangle where a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, one colour per panel because green and red counts are not comparable. D-E: noise against expression level. F: nuclear fraction of every clone against the reference strains.
 
@@ -419,6 +425,12 @@ Mean fluorescence per cell of every clone (95% CI), one row per group on a share
 ![Cell-to-cell variation](results_all/figures/compare_spread.png)
 
 Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI, one scale for every panel.
+
+### Spread vs brightness
+
+![Spread vs brightness](results_all/figures/compare_noise_vs_brightness.png)
+
+Spread of every clone (CV, as %) against its mean brightness, log axis, one row per group, with the control strains in grey. Dimmer strains tend to vary more, so compare promoters at similar brightness.
 
 ### Noise vs expression level
 

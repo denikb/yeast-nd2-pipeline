@@ -641,6 +641,201 @@ def fig_nucleus(run, groups, title):
     return fig
 
 
+# ------------------------------------------------- spread vs brightness --
+
+def _crowded(cx, cy, x, y, right):
+    """Is there a grey point just right (or left) of (x, y), where a label would go?"""
+    k = np.log10(cx / x)
+    near = ((k > 0) & (k < 0.55)) if right else ((k < 0) & (k > -0.55))
+    return bool(np.any(near & (np.abs(cy - y) < 8)))
+
+
+def _scatter_panel(ax, run, ctrl, samp, g, ch, xlim, ymax):
+    c = ctrl[ctrl["channel"] == ch]
+    cx, cy = c["mean"].to_numpy(float), c["cv"].to_numpy(float) * 100
+    ax.errorbar(cx, cy, yerr=[cy - c["cv_ci_low"] * 100, c["cv_ci_high"] * 100 - cy], fmt="o", color=GREY,
+                ecolor="#d4d4d4", elinewidth=1.0, markersize=5, zorder=2)
+    s = samp[(samp["group"] == g) & (samp["channel"] == ch)]
+    for prom in (run.test, run.ref):
+        d = s[s["promoter"] == prom]
+        if d.empty:
+            continue
+        for _, r in d.iterrows():
+            col = _clone_colour(ch, r["clone"])
+            ax.errorbar(r["mean"], r["cv"] * 100, yerr=[[(r["cv"] - r["cv_ci_low"]) * 100],
+                                                        [(r["cv_ci_high"] - r["cv"]) * 100]],
+                        fmt="o" if prom == run.test else "s", color=col, ecolor=col, elinewidth=1.2,
+                        markersize=8, markeredgecolor="white", markeredgewidth=0.8, zorder=4)
+        # test promoter labelled to the left, reference to the right; one label when the clones sit together
+        left = prom == run.test
+        close = (len(d) == 2 and abs(np.log10(d["mean"].iloc[0] / d["mean"].iloc[1])) < 0.25
+                 and abs(d["cv"].iloc[0] - d["cv"].iloc[1]) * 100 < 12)
+        if close:
+            spots = [(prom, d["mean"].min() if left else d["mean"].max(), d["cv"].mean() * 100)]
+        else:
+            spots = [(f"{prom} {r['clone']}", r["mean"], r["cv"] * 100) for _, r in d.iterrows()]
+        for text, x, y in spots:
+            side_left = left
+            if left and np.log10(x / xlim[0]) < 0.6:          # too close to the axis
+                side_left = False
+            if not left and _crowded(cx, cy, x, y, right=True):   # keep clear of the grey points
+                side_left = True
+            ax.annotate(text, (x, y), xytext=(-9 if side_left else 9, 0), textcoords="offset points",
+                        ha="right" if side_left else "left", va="center", fontsize=8.5, color=TEXT, zorder=5)
+    ax.set_xscale("log")
+    ax.set_xlim(*xlim)
+    ax.set_ylim(0, ymax)
+    ax.yaxis.set_major_formatter(PCT)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+
+
+def fig_noise_vs_brightness(run, groups, title):
+    if run.noise.empty:
+        return None
+    ok = run.noise["cv"].notna() & (run.noise["mean"] > 0)
+    ctrl = run.noise[ok & (run.noise["role"] != "sample")]
+    samp = run.samples(run.noise[ok], groups)
+    samp = samp[samp["expressing"] & samp["promoter"].isin([run.test, run.ref])]
+    chans, one = run.channels(samp), len(groups) == 1
+    if not chans:
+        return None
+    shown = pd.concat([ctrl, samp])                    # not-expressing clones have no spread: not drawn
+    xlim = (float(shown["mean"].min()) * 0.5, float(shown["mean"].max()) * 2.2)
+    ymax = float(shown["cv_ci_high"].max()) * 100 * 1.08
+    fig, axes = plt.subplots(len(groups), len(chans), sharey=True, squeeze=False,
+                             figsize=(5.25 * len(chans), 4.2 if one else 3.0 * len(groups) + 0.4))
+    for ci, ch in enumerate(chans):
+        for gi, g in enumerate(groups):
+            ax = axes[gi][ci]
+            _scatter_panel(ax, run, ctrl, samp, g, ch, xlim, ymax)
+            ax.set_title(_cap(CH_NAME[ch]) if one else f"{_gname(g)}, {CH_NAME[ch]}", loc="left")
+            if gi == len(groups) - 1:
+                ax.set_xlabel("average brightness per cell (counts, log scale)")
+            if ci == 0:
+                ax.set_ylabel("spread between cells\n(SD as % of average)")
+    names = list(dict.fromkeys(_short(u) for u in ctrl["unit"]))
+    dark = run.samples(run.noise, groups)
+    _title(fig, title)
+    _caption(fig, [
+        f"Each coloured point is one clone (circle = {run.test}, square = {run.ref}, darker = clone 2; one label "
+        "when both clones sit together). Bars: 95 % confidence interval.",
+        f"Grey points: the reference strains ({', '.join(names)}), for context." if names else "",
+        "Spread = standard deviation of a clone's cells as % of their average. Brightness on a log scale. "
+        "Dimmer strains tend to vary more, so compare promoters at similar brightness.",
+        "Not-expressing clones are left out (no spread)." if len(dark) and (~dark["expressing"]).any() else "",
+        "Green and red brightness use different units."])
+    fig.tight_layout(h_pad=1.6)
+    return fig
+
+
+# ------------------------------------------------------ overview (all groups) --
+
+OV_POS = [0.0, 0.9, 2.1, 3.0]      # the four clone bars of one group
+OV_STEP = 4.4                      # from one group to the next
+
+
+def _abbr(run):
+    a, b = run.test[:1].upper(), run.ref[:1].upper()
+    return (a, b) if a != b else (run.test[:3], run.ref[:3])
+
+
+def _ov_clones(ax, run, d, ch, groups, value, lo, hi, top):
+    """Every clone of every group as a thin bar, labelled S1 S2 T1 T2 under each group."""
+    abbr = dict(zip((run.test, run.ref), _abbr(run)))
+    xs, labels = [], []
+    for gi, g in enumerate(groups):
+        for dx, (prom, clone) in zip(OV_POS, run.order):
+            x = gi * OV_STEP + dx
+            xs.append(x)
+            labels.append(f"{abbr[prom]}{clone}")
+            r = d[(d["group"] == g) & (d["promoter"] == prom) & (d["clone"] == clone)]
+            if r.empty:
+                continue
+            r = r.iloc[0]
+            v = r[value]
+            if r["expressing"] and np.isfinite(v):
+                ax.bar(x, v, width=0.8, color=_clone_colour(ch, clone), zorder=2)
+                ax.errorbar(x, v, yerr=[[v - r[lo]], [r[hi] - v]], fmt="none", ecolor=WHISKER, elinewidth=0.8,
+                            capsize=2, zorder=3)
+            else:
+                ax.annotate("n.e.", (x, 0), xytext=(0, 2), textcoords="offset points", ha="center",
+                            va="bottom", fontsize=7, color=MUTED)
+        _under(ax, gi * OV_STEP + (OV_POS[0] + OV_POS[-1]) / 2, _gname(g), 14, fontsize=8.5,
+               fontweight="bold", color=TEXT)
+    ax.set_xticks(xs, labels, fontsize=7)
+    ax.tick_params(axis="x", length=0, pad=2)
+    ax.set_xlim(-0.7, (len(groups) - 1) * OV_STEP + OV_POS[-1] + 0.7)
+    ax.set_ylim(0, top * 1.12)
+    ax.grid(axis="x", visible=False)
+    ax.set_axisbelow(True)
+
+
+def fig_overview(run, groups, title):
+    e = run.samples(run.expr, groups)
+    chans = run.channels(e)
+    if not chans or run.noise.empty or run.loc.empty or not _metrics(run):
+        return None
+    n = run.samples(run.noise, groups).copy()
+    s = run.samples(run.loc, groups).copy()
+    refs = run.loc[(run.loc["role"] != "sample") & (run.loc["expected_localisation"] == "nucleus")]
+    for c in ("cv", "cv_ci_low", "cv_ci_high"):
+        n[c] = n[c] * 100
+    for c in ("nuc_fraction_median", "ci_low", "ci_high"):
+        s[c] = s[c] * 100
+    fig, axes = plt.subplots(4, len(chans), figsize=(5.6 * len(chans), 11.5), squeeze=False)
+    on_n = n[n["expressing"]]
+    spread_top = float(on_n["cv_ci_high"].max()) if len(on_n) else 100.0
+    nuc_top = max(float(s["ci_high"].max()), float(refs["nuc_fraction_median"].max()) * 100 if len(refs) else 0)
+    ratio_top, band = 0.0, False
+    for ci, ch in enumerate(chans):
+        ax = axes[0][ci]
+        for gi, g in enumerate(groups):
+            ratio_top = max(ratio_top, _ratio_mark(ax, run, gi, g, ch, "mean", REPORTER_COLOUR[ch]))
+        ax.set_xticks(range(len(groups)), [_gname(g) for g in groups])
+        ax.tick_params(axis="x", length=0)
+        ax.set_xlim(-0.6, len(groups) - 0.4)
+        ax.grid(axis="x", visible=False)
+        ax.set_axisbelow(True)
+        ax.yaxis.set_major_formatter(PCT)
+        ax.set_title(f"{_cap(run.test)} as % of {run.ref}, {CH_NAME[ch].split(' (')[0]}", loc="left")
+
+        on = e[(e["channel"] == ch) & e["expressing"]]
+        _ov_clones(axes[1][ci], run, e[e["channel"] == ch], ch, groups, "mean", "ci_low", "ci_high",
+                   float(on["ci_high"].max()) if len(on) else 1.0)
+        axes[1][ci].yaxis.set_major_formatter(COUNTS)
+        axes[1][ci].set_title(f"Average brightness per cell, {CH_NAME[ch].split(' (')[0]}", loc="left")
+
+        _ov_clones(axes[2][ci], run, n[n["channel"] == ch], ch, groups, "cv", "cv_ci_low", "cv_ci_high", spread_top)
+        axes[2][ci].yaxis.set_major_formatter(PCT)
+        axes[2][ci].set_title(f"Spread between cells, {CH_NAME[ch].split(' (')[0]}", loc="left")
+
+        ax = axes[3][ci]
+        nuc = refs.loc[refs["channel"] == ch, "nuc_fraction_median"] * 100
+        if len(nuc):
+            ax.axhspan(float(nuc.min()), float(nuc.max()), color="#ececec", zorder=0)
+            band = True
+        _ov_clones(ax, run, s[s["channel"] == ch], ch, groups, "nuc_fraction_median", "ci_low", "ci_high", nuc_top)
+        ax.yaxis.set_major_formatter(PCT)
+        ax.set_title(f"Share of the signal in the nucleus, {CH_NAME[ch].split(' (')[0]}", loc="left")
+    for ci in range(len(chans)):
+        axes[0][ci].set_ylim(0, max(ratio_top * 1.3, 10))
+    for ri, label in enumerate((f"% of {run.ref}", "counts", "SD as % of average", "% inside the nucleus")):
+        axes[ri][0].set_ylabel(label)
+    a, b = _abbr(run)
+    _title(fig, title)
+    _caption(fig, [
+        "A summary of the figures below, which give every number.",
+        f"Top row: {run.test} brightness as % of {run.ref} in the same group, both clones pooled; a line "
+        'instead of a bar spans the clone-by-clone values where there is no pooled value, and "no ratio" means '
+        "no expressing pair to compare.",
+        f"Other rows: {a}1, {a}2 = {run.test} clone 1 and 2, {b}1, {b}2 = {run.ref} clone 1 and 2 (darker = "
+        "clone 2); n.e. = not expressing. Whiskers: 95 % confidence interval.",
+        "Grey band: range of the nuclear reference strains." if band else "",
+        "Green and red brightness use different units; the other rows are unitless."])
+    fig.tight_layout(h_pad=2.0)
+    return fig
+
+
 # --------------------------------------------------------------------- api --
 
 def _draw(run, groups, figdir: Path, prefix: str, suffix: str, who: str) -> dict[str, Path]:
@@ -660,7 +855,11 @@ def _draw(run, groups, figdir: Path, prefix: str, suffix: str, who: str) -> dict
             "reference_strains": lambda: fig_reference_strains(
                 run, groups, f"{who}: how bright are the clones compared with the reference strains?"),
             "nucleus": lambda: fig_nucleus(run, groups, f"{who}: how much of each protein sits in the nucleus?"),
+            "noise_vs_brightness": lambda: fig_noise_vs_brightness(run, groups,
+                                                                   f"{who}: are dimmer clones more variable?"),
         }
+        if not one:
+            figures["overview"] = lambda: fig_overview(run, groups, f"{who} at a glance")
         for stem, make in figures.items():
             fig = make()
             if fig is not None:
