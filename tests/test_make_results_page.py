@@ -58,8 +58,9 @@ def _run_dir(tmp: Path, ratio_red=float("nan")) -> Path:
     (a / "summary.txt").write_text("summary\n", encoding="utf-8")
     (a / "analysis_log.json").write_text(json.dumps(
         {"cells_csv": "C:\\Users\\someone\\secret\\cells.csv", "cells_csv_sha256": "ab" * 32}), encoding="utf-8")
-    (a / "figures" / "promoter_bars_G9.png").write_bytes(b"\x89PNG fake")
-    (a / "figures" / "promoter_bars_G9.svg").write_text("<svg/>", encoding="utf-8")
+    (a / "figures" / "promoter_bars_G9.png").write_bytes(b"\x89PNG fake")      # replaced by a drawn figure
+    (a / "figures" / "cv2_vs_mean_G9.png").write_bytes(b"\x89PNG fake")        # copied from the run
+    (a / "figures" / "cv2_vs_mean_G9.svg").write_text("<svg/>", encoding="utf-8")
     (run / "validation_report.json").write_text(json.dumps(
         {"passed": True, "n_failed": 0, "n_unresolved": 0, "n_report_only_not_met": 0,
          "missing_reference_strains": []}), encoding="utf-8")
@@ -77,8 +78,9 @@ def test_page_numbers_come_from_tables(tmp_path):
     assert "A-mNG 7" in page                                         # saturation caveat
     assert "1 of 1 clones lie within or above" in page
     assert "Validation on held-out fields: passed." in page
-    assert "![Synthetic promoter vs TEF1](results_G9/figures/promoter_bars_G9.png)" in page
-    assert "Cell-to-cell variation" not in page                      # figure absent -> no section
+    assert "![Synthetic promoter vs TEF1](results_G9/figures/promoter_strength_G9.png)" in page   # drawn
+    assert "![Noise vs expression level](results_G9/figures/cv2_vs_mean_G9.png)" in page          # copied
+    assert "### Brightness per clone" not in page                     # no expression table -> no figure
 
 
 def test_copies_small_files_only_and_strips_local_paths(tmp_path):
@@ -86,7 +88,9 @@ def test_copies_small_files_only_and_strips_local_paths(tmp_path):
     out.mkdir()
     mrp.build(_run_dir(tmp_path), "G9", out)
     copied = {p.relative_to(out / "results_G9").as_posix() for p in (out / "results_G9").rglob("*") if p.is_file()}
-    assert "figures/promoter_bars_G9.png" in copied
+    assert {"figures/promoter_strength_G9.png", "figures/cv2_vs_mean_G9.png"} <= copied
+    assert "figures/promoter_bars_G9.png" not in copied               # the run's old figure is not published
+    assert (out / "results_G9" / "figures" / "promoter_strength_G9.png").read_bytes()[:4] == b"\x89PNG"
     assert not any(c.endswith(".svg") for c in copied)
     log = (out / "results_G9" / "analysis_log.json").read_text(encoding="utf-8")
     assert "Users" not in log and json.loads(log)["cells_csv"] == "cells.csv"
@@ -174,7 +178,8 @@ def test_all_groups_page_numbers_come_from_tables(tmp_path):
     assert "**Not nuclear: G9 s (0.31), G9 t (0.31).**" in page               # closer to non-nuclear refs
     assert "A6 position 2 - too crowded" in page
     assert "![Overview](results_all/figures/overview.png)" in page
-    assert "Cell-to-cell variation" not in page                              # figure absent -> no section
+    assert "![Expression per clone](results_all/figures/compare_brightness.png)" in page   # drawn
+    assert "### Noise vs expression level" not in page                       # figure absent -> no section
 
 
 def test_all_groups_page_copies_small_files_only(tmp_path):
@@ -183,6 +188,7 @@ def test_all_groups_page_copies_small_files_only(tmp_path):
     mrp.build_all(_all_run(tmp_path), out)
     copied = {q.relative_to(out / "results_all").as_posix() for q in (out / "results_all").rglob("*") if q.is_file()}
     assert {"figures/overview.png", "groups_summary.csv", "expression_status.csv"} <= copied
+    assert {f"figures/compare_{s}.png" for s in ("promoter_strength", "brightness", "spread", "nucleus")} <= copied
     assert not any(c.endswith(".svg") for c in copied)
     log = (out / "results_all" / "analysis_log.json").read_text(encoding="utf-8")
     assert "Users" not in log

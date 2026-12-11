@@ -12,6 +12,8 @@ Writes, in the pipeline folder (or --dest):
     RESULTS_<group>.md / RESULTS_ALL.md     the page
     results_<group>/ / results_all/         summary.txt, validation_output.txt, the
                                             analysis CSVs and the PNG figures shown
+The figures are drawn from the analysis tables by simple_plots.py; the few listed in
+RUN_FIGURES are copied from the run as plots.py drew them.
 Large files (cells.csv, cache, images) are never copied.
 """
 
@@ -27,42 +29,39 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-TABLES = ["promoter_ratio", "clone_agreement", "expression", "ladder", "localisation",
+import simple_plots
+
+TABLES =["promoter_ratio", "clone_agreement", "expression", "ladder", "localisation",
           "bleedthrough", "background_strains", "noise", "settings_used"]
 CHANNEL_NAME = {"green": "green (mNeonGreen)", "red": "red (mScarlet-I)", "bfp": "blue (TagBFP)"}
 METRIC_NAME = {"mean": "raw", "bfp_ratio": "BFP-normalised"}
 
-# Figure order and what each one shows. Findings are added from the data below.
+# Figure order and what each one shows. Findings are added from the data below. Every figure
+# is drawn by simple_plots.py, except those in RUN_FIGURES, which are copied from the run.
 FIGURES = [
-    ("promoter_bars", "Synthetic promoter vs TEF1",
-     "Left: mean fluorescence per cell of each construct (bar = mean of the two clones; "
-     "circle and square = clone 1 and 2 with 95% CI). Green and red are on separate axes "
-     "because their counts are not comparable. Right: synthetic / TEF ratio (unitless, so "
-     "both colours share one axis); bar = pooled ratio, given only if the clones agree; "
-     "dots = every clone-vs-clone ratio; dashed line = equal strength."),
-    ("hist_expression", "Single-cell expression",
-     "Distribution of mean fluorescence per cell for each clone, on a log axis (density, so "
-     "clones with different n are comparable). Blue = synthetic, orange = TEF; solid = clone 1, "
-     "dashed = clone 2. Cells at or below zero after background correction cannot be drawn "
-     "on a log axis and are counted in the legend."),
-    ("hist_normalised", "Cell-to-cell variation",
-     "Each cell divided by its own clone's mean, so every curve is centred on 1 and the "
-     "width shows the noise independent of brightness."),
-    ("noise_cv2", "Expression noise per clone",
-     "CV² (variance / mean²) per clone with 95% CI; filled = raw, open = BFP-normalised "
-     "(TagBFP-positive cells only). n under each name."),
+    ("promoter_strength", "Synthetic promoter vs TEF1",
+     "The synthetic promoter's brightness as % of TEF1's in the same colour, raw and with each "
+     "cell divided by its own TagBFP first. Bar = both clones pooled, with 95% CI, given only if "
+     "the clones agree; a line without a bar spans the clone-by-clone ratios."),
+    ("brightness", "Brightness per clone",
+     "Mean fluorescence per cell of every clone with 95% CI. Green and red are on separate axes "
+     "because their counts are not comparable; the bracket gives the pooled ratio."),
+    ("spread", "Cell-to-cell variation",
+     "Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI. Unitless, so "
+     "both colours share one axis."),
     ("cv2_vs_mean", "Noise vs expression level",
      "CV² against mean expression for every clone (coloured) and control strain (grey). "
      "Noise falls as expression rises, so a weaker promoter is expected to look noisier; "
      "compare promoters against this trend, not directly."),
-    ("ladder", "Constructs vs the intensity ladder",
-     "Total (integrated) fluorescence per cell, log axis, for the ladder strains (grey) and "
-     "the constructs. No BFP normalisation (the controls carry no TagBFP). Saturated cells are "
-     "excluded and counted on the bar."),
-    ("localisation", "Nuclear localisation",
-     "Median nuclear fraction per strain or clone with 95% CI; grey = references with their "
-     "expected location, band = range of the nuclear references."),
+    ("reference_strains", "Constructs vs the intensity ladder",
+     "Total (integrated) fluorescence per cell of every clone next to the ladder strains (grey), "
+     "as a share of the brightest one. No BFP normalisation (the controls carry no TagBFP). "
+     "Saturated cells are excluded; the caption counts them."),
+    ("nucleus", "Nuclear localisation",
+     "Median nuclear fraction of every clone with 95% CI, against the reference strains (grey) "
+     "of known location; band = range of the nuclear references."),
 ]
+RUN_FIGURES = {"cv2_vs_mean", "overview", "compare_cv2_vs_mean"}   # copied, as plots.py drew them
 
 
 def _f(x, d=2):
@@ -303,13 +302,18 @@ def sec_controls(d) -> str:
             + _table(["Colour"] + names + ["z", ""], bg_rows))
 
 
-def sec_figures(d, group, rel: str) -> str:
-    out = ["## Figures\n", "Each figure is also saved as an editable SVG in the analysis folder of the run."]
-    for stem, title, text in FIGURES:
-        png = f"{rel}/figures/{stem}_{group}.png"
-        if not (d["adir"] / "figures" / f"{stem}_{group}.png").exists():
-            continue
-        out += [f"\n### {title}\n", f"![{title}]({png})\n", text]
+def _figures_note(rel: str, figures) -> str:
+    copied = [f"*{title}*" for stem, title, _ in figures if stem in RUN_FIGURES]
+    return (f"Drawn by `simple_plots.py` from the tables in [`{rel}/`]({rel}/)"
+            + (f", except {' and '.join(copied)}, the run's own figure{'s' if len(copied) > 1 else ''}" if copied else "")
+            + ". The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.")
+
+
+def sec_figures(fig_dir: Path, group, rel: str) -> str:
+    shown = [(stem, title, text) for stem, title, text in FIGURES if (fig_dir / f"{stem}_{group}.png").exists()]
+    out = ["## Figures\n", _figures_note(rel, shown)]
+    for stem, title, text in shown:
+        out += [f"\n### {title}\n", f"![{title}]({rel}/figures/{stem}_{group}.png)\n", text]
     return "\n".join(out)
 
 
@@ -345,24 +349,22 @@ COMPARE_FIGURES = [
      "a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, "
      "one colour per panel because green and red counts are not comparable. D-E: noise against "
      "expression level. F: nuclear fraction of every clone against the reference strains."),
-    ("compare_promoter_ratio", "Synthetic / TEF1 per group",
-     "Bars: pooled ratio with 95% CI, only where all four clones express and the clones agree; dots: "
-     "clone-vs-clone ratios between expressing clones. Dashed line: equal strength."),
-    ("compare_expression", "Expression per clone",
-     "Mean fluorescence per cell of every clone (95% CI), log axis; short line = mean of the "
-     "expressing clones; n.e. = not expressing. n per clone under each group."),
-    ("compare_hist_expression", "Single-cell expression",
-     "One row per group, same bins within a column, so rows compare directly. Grey = not expressing."),
-    ("compare_hist_normalised", "Cell-to-cell variation",
-     "Each cell divided by its clone's mean: the width of a curve is its noise."),
-    ("compare_noise_cv2", "Expression noise per clone",
-     "CV² per clone with 95% CI; filled = raw, open = BFP-normalised. Off-scale values listed under the axis."),
+    ("compare_promoter_strength", "Synthetic / TEF1 per group",
+     "Synthetic as % of TEF1 in each group and colour, raw and ÷ TagBFP. Bar = pooled ratio with 95% CI, "
+     "only where all four clones express and the clones agree; a line without a bar spans the "
+     "clone-vs-clone ratios between expressing clones."),
+    ("compare_brightness", "Expression per clone",
+     "Mean fluorescence per cell of every clone (95% CI), one row per group on a shared scale per "
+     "colour; not-expressing clones get a note instead of a bar. n per clone under each bar."),
+    ("compare_spread", "Cell-to-cell variation",
+     "Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI, one scale for every panel."),
     ("compare_cv2_vs_mean", "Noise vs expression level",
      "Every clone (colour = promoter, shape = group) and the control strains (grey). Noise falls as "
      "expression rises, so compare promoters against this trend."),
-    ("compare_ladder", "Constructs vs the intensity ladder",
-     "Mean total (integrated) fluorescence per cell, log axis, ladder strains in grey."),
-    ("compare_localisation", "Nuclear localisation",
+    ("compare_reference_strains", "Constructs vs the intensity ladder",
+     "Mean total (integrated) fluorescence per cell of every clone next to the ladder strains (grey), "
+     "as a share of the brightest one."),
+    ("compare_nucleus", "Nuclear localisation",
      "Median nuclear fraction of every clone and reference strain; band = range of the nuclear references."),
 ]
 
@@ -663,16 +665,15 @@ def sec_caveats_all(d, notes) -> str:
     return "## Caveats\n\n" + "\n".join(f"- {n}" for n in uniq)
 
 
-def sec_figures_all(d, rel: str) -> str:
-    out = ["## Figures\n", "Each figure is also saved as an editable SVG in `analysis/comparison/` of the run."]
-    for stem, title, text in COMPARE_FIGURES:
-        if not (d["adir"] / "comparison" / f"{stem}.png").exists():
-            continue
+def sec_figures_all(fig_dir: Path, rel: str) -> str:
+    shown = [(stem, title, text) for stem, title, text in COMPARE_FIGURES if (fig_dir / f"{stem}.png").exists()]
+    out = ["## Figures\n", _figures_note(rel, shown)]
+    for stem, title, text in shown:
         out += [f"\n### {title}\n", f"![{title}]({rel}/figures/{stem}.png)\n", text]
     return "\n".join(out)
 
 
-def _copy_small_files(d, run_dir: Path, out_dir: Path, figure_dir: Path, pattern: str) -> None:
+def _copy_small_files(d, run_dir: Path, out_dir: Path, figure_dir: Path, figures: list[str]) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     (out_dir / "figures").mkdir(parents=True)
@@ -684,8 +685,9 @@ def _copy_small_files(d, run_dir: Path, out_dir: Path, figure_dir: Path, pattern
         (out_dir / "analysis_log.json").write_text(json.dumps(alog, indent=1), encoding="utf-8")
     if (run_dir / "validation_output.txt").exists():
         shutil.copy2(run_dir / "validation_output.txt", out_dir / "validation_output.txt")
-    for p in sorted(figure_dir.glob(pattern)):
-        shutil.copy2(p, out_dir / "figures" / p.name)
+    for name in figures:                         # PNG only; the run's SVGs stay in the run
+        if (figure_dir / name).exists():
+            shutil.copy2(figure_dir / name, out_dir / "figures" / name)
 
 
 def build_all(run_dir: Path, dest: Path) -> Path:
@@ -694,7 +696,9 @@ def build_all(run_dir: Path, dest: Path) -> Path:
         raise SystemExit(f"{d['adir']} holds {d['groups'] or 'no'} group(s) only - use --group instead")
     rel = "results_all"
     out_dir = dest / rel
-    _copy_small_files(d, run_dir, out_dir, d["adir"] / "comparison", "*.png")
+    _copy_small_files(d, run_dir, out_dir, d["adir"] / "comparison",
+                      [f"{s}.png" for s, _, _ in COMPARE_FIGURES if s in RUN_FIGURES])
+    simple_plots.draw_all(d["t"], d["settings"], d["groups"], out_dir / "figures")
     gs = d["adir"] / "comparison" / "groups_summary.csv"
     if gs.exists():
         shutil.copy2(gs, out_dir / gs.name)
@@ -715,7 +719,7 @@ def build_all(run_dir: Path, dest: Path) -> Path:
         sec_provenance(d, "all", dest),
         sec_ratio_all(d), e_txt, l_txt, z_txt, lad_txt, sec_controls(d).replace("## 5. Controls", "## 6. Controls"),
         sec_caveats_all(d, n1 + n2 + n3 + n4),
-        sec_figures_all(d, rel),
+        sec_figures_all(out_dir / "figures", rel),
     ]) + "\n"
     md = dest / "RESULTS_ALL.md"
     md.write_text(page.replace("\n\n\n\n", "\n\n"), encoding="utf-8", newline="\n")
@@ -728,7 +732,9 @@ def build(run_dir: Path, group: str, dest: Path) -> Path:
     d = load(run_dir, group)
     rel = f"results_{group}"
     out_dir = dest / rel
-    _copy_small_files(d, run_dir, out_dir, d["adir"] / "figures", f"*_{group}.png")
+    _copy_small_files(d, run_dir, out_dir, d["adir"] / "figures",
+                      [f"{s}_{group}.png" for s, _, _ in FIGURES if s in RUN_FIGURES])
+    simple_plots.draw_group(d["t"], d["alog"].get("analysis_settings", {}), group, out_dir / "figures")
 
     p_txt, n1 = sec_promoter(d, group)
     l_txt, n2 = sec_ladder(d)
@@ -743,7 +749,7 @@ def build(run_dir: Path, group: str, dest: Path) -> Path:
         sec_provenance(d, group, dest),
         p_txt, l_txt, sec_localisation(d), z_txt, sec_controls(d),
         sec_caveats(d, n1 + n2 + n3),
-        sec_figures(d, group, rel),
+        sec_figures(out_dir / "figures", group, rel),
     ]) + "\n"
     md = dest / f"RESULTS_{group}.md"
     md.write_text(page, encoding="utf-8", newline="\n")

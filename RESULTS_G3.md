@@ -164,31 +164,25 @@ CV = SD / mean of per-cell fluorescence within a clone; CV² = variance / mean²
 
 ## Figures
 
-Each figure is also saved as an editable SVG in the analysis folder of the run.
+Drawn by `simple_plots.py` from the tables in [`results_G3/`](results_G3/), except *Noise vs expression level*, the run's own figure. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
 
 ### Synthetic promoter vs TEF1
 
-![Synthetic promoter vs TEF1](results_G3/figures/promoter_bars_G3.png)
+![Synthetic promoter vs TEF1](results_G3/figures/promoter_strength_G3.png)
 
-Left: mean fluorescence per cell of each construct (bar = mean of the two clones; circle and square = clone 1 and 2 with 95% CI). Green and red are on separate axes because their counts are not comparable. Right: synthetic / TEF ratio (unitless, so both colours share one axis); bar = pooled ratio, given only if the clones agree; dots = every clone-vs-clone ratio; dashed line = equal strength.
+The synthetic promoter's brightness as % of TEF1's in the same colour, raw and with each cell divided by its own TagBFP first. Bar = both clones pooled, with 95% CI, given only if the clones agree; a line without a bar spans the clone-by-clone ratios.
 
-### Single-cell expression
+### Brightness per clone
 
-![Single-cell expression](results_G3/figures/hist_expression_G3.png)
+![Brightness per clone](results_G3/figures/brightness_G3.png)
 
-Distribution of mean fluorescence per cell for each clone, on a log axis (density, so clones with different n are comparable). Blue = synthetic, orange = TEF; solid = clone 1, dashed = clone 2. Cells at or below zero after background correction cannot be drawn on a log axis and are counted in the legend.
+Mean fluorescence per cell of every clone with 95% CI. Green and red are on separate axes because their counts are not comparable; the bracket gives the pooled ratio.
 
 ### Cell-to-cell variation
 
-![Cell-to-cell variation](results_G3/figures/hist_normalised_G3.png)
+![Cell-to-cell variation](results_G3/figures/spread_G3.png)
 
-Each cell divided by its own clone's mean, so every curve is centred on 1 and the width shows the noise independent of brightness.
-
-### Expression noise per clone
-
-![Expression noise per clone](results_G3/figures/noise_cv2_G3.png)
-
-CV² (variance / mean²) per clone with 95% CI; filled = raw, open = BFP-normalised (TagBFP-positive cells only). n under each name.
+Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI. Unitless, so both colours share one axis.
 
 ### Noise vs expression level
 
@@ -198,12 +192,12 @@ CV² against mean expression for every clone (coloured) and control strain (grey
 
 ### Constructs vs the intensity ladder
 
-![Constructs vs the intensity ladder](results_G3/figures/ladder_G3.png)
+![Constructs vs the intensity ladder](results_G3/figures/reference_strains_G3.png)
 
-Total (integrated) fluorescence per cell, log axis, for the ladder strains (grey) and the constructs. No BFP normalisation (the controls carry no TagBFP). Saturated cells are excluded and counted on the bar.
+Total (integrated) fluorescence per cell of every clone next to the ladder strains (grey), as a share of the brightest one. No BFP normalisation (the controls carry no TagBFP). Saturated cells are excluded; the caption counts them.
 
 ### Nuclear localisation
 
-![Nuclear localisation](results_G3/figures/localisation_G3.png)
+![Nuclear localisation](results_G3/figures/nucleus_G3.png)
 
-Median nuclear fraction per strain or clone with 95% CI; grey = references with their expected location, band = range of the nuclear references.
+Median nuclear fraction of every clone with 95% CI, against the reference strains (grey) of known location; band = range of the nuclear references.

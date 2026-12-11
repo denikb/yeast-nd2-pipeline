@@ -12,6 +12,8 @@ background and saturation settings in `config.yaml` were chosen for these images
 results page for your group after `run_all.py`: `python make_results_page.py results/<group> --group <group>`,
 then commit `RESULTS_<group>.md` and `results_<group>/` (small files only; no images or cells.csv).
 For a whole-plate run: `python make_results_page.py results/full --all` writes `RESULTS_ALL.md` and `results_all/`.
+The figures on these pages are simple bar charts that `simple_plots.py` draws from the analysis tables;
+the detailed figures of a run stay in its `analysis*/figures/` folder.
 
 ## 1. Install (once per computer)
 

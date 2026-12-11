@@ -30,7 +30,7 @@ Synthetic / TEF1 expression (raw, pooled clones, 95% CI):
 | Objects segmented / passing filters | 60980 / 38181 |
 | Validation (held-out fields) | **passed** (0 failed, 0 unresolved, 3 report-only checks not met; reference strains with no usable cells: SNQ2-mSc) |
 | Pipeline code fingerprint | `caaa6e8b1ad49555` |
-| Repository commit when this page was built | `9360745` |
+| Repository commit when this page was built | `961c253` |
 | cells.csv SHA-256 | `f05608fcdf66af2a…` |
 
 ## 1. Synthetic promoter vs TEF1, per group
@@ -394,7 +394,7 @@ Mean **total** fluorescence per cell (integrated), compared within each colour.
 
 ## Figures
 
-Each figure is also saved as an editable SVG in `analysis/comparison/` of the run.
+Drawn by `simple_plots.py` from the tables in [`results_all/`](results_all/), except *Overview* and *Noise vs expression level*, the run's own figures. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
 
 ### Overview
 
@@ -404,33 +404,21 @@ A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey
 
 ### Synthetic / TEF1 per group
 
-![Synthetic / TEF1 per group](results_all/figures/compare_promoter_ratio.png)
+![Synthetic / TEF1 per group](results_all/figures/compare_promoter_strength.png)
 
-Bars: pooled ratio with 95% CI, only where all four clones express and the clones agree; dots: clone-vs-clone ratios between expressing clones. Dashed line: equal strength.
+Synthetic as % of TEF1 in each group and colour, raw and ÷ TagBFP. Bar = pooled ratio with 95% CI, only where all four clones express and the clones agree; a line without a bar spans the clone-vs-clone ratios between expressing clones.
 
 ### Expression per clone
 
-![Expression per clone](results_all/figures/compare_expression.png)
+![Expression per clone](results_all/figures/compare_brightness.png)
 
-Mean fluorescence per cell of every clone (95% CI), log axis; short line = mean of the expressing clones; n.e. = not expressing. n per clone under each group.
-
-### Single-cell expression
-
-![Single-cell expression](results_all/figures/compare_hist_expression.png)
-
-One row per group, same bins within a column, so rows compare directly. Grey = not expressing.
+Mean fluorescence per cell of every clone (95% CI), one row per group on a shared scale per colour; not-expressing clones get a note instead of a bar. n per clone under each bar.
 
 ### Cell-to-cell variation
 
-![Cell-to-cell variation](results_all/figures/compare_hist_normalised.png)
+![Cell-to-cell variation](results_all/figures/compare_spread.png)
 
-Each cell divided by its clone's mean: the width of a curve is its noise.
-
-### Expression noise per clone
-
-![Expression noise per clone](results_all/figures/compare_noise_cv2.png)
-
-CV² per clone with 95% CI; filled = raw, open = BFP-normalised. Off-scale values listed under the axis.
+Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI, one scale for every panel.
 
 ### Noise vs expression level
 
@@ -440,12 +428,12 @@ Every clone (colour = promoter, shape = group) and the control strains (grey). N
 
 ### Constructs vs the intensity ladder
 
-![Constructs vs the intensity ladder](results_all/figures/compare_ladder.png)
+![Constructs vs the intensity ladder](results_all/figures/compare_reference_strains.png)
 
-Mean total (integrated) fluorescence per cell, log axis, ladder strains in grey.
+Mean total (integrated) fluorescence per cell of every clone next to the ladder strains (grey), as a share of the brightest one.
 
 ### Nuclear localisation
 
-![Nuclear localisation](results_all/figures/compare_localisation.png)
+![Nuclear localisation](results_all/figures/compare_nucleus.png)
 
 Median nuclear fraction of every clone and reference strain; band = range of the nuclear references.
