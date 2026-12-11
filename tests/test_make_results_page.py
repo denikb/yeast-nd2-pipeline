@@ -4,12 +4,34 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import make_results_page as mrp  # noqa: E402
+
+
+def _write_cells(run: Path, units) -> None:
+    """A fake cells.csv: for each unit, n cells whose mean is exactly the given mean (the deviations
+    sum to zero), as the figures check the cells against the expression table."""
+    rows = []
+    for u in units:
+        u = dict(u)
+        n, mean, ch = u.pop("n"), u.pop("mean"), u["reporter_channel"]
+        nuc, bfp = u.pop("nuc", 0.5), u.pop("bfp", 300.0)
+        for z in np.linspace(-1, 1, n):
+            v = mean * (1 + 0.3 * z)
+            rows.append({**u, "passed_filters": True, "field_set": "tuning", "bfp_mean": bfp,
+                         f"{ch}_mean": v, f"{ch}_bfp_ratio": v / bfp, f"{ch}_integrated": v * 100,
+                         f"{ch}_nuc_fraction": nuc + 0.05 * z})
+    pd.DataFrame(rows).to_csv(run / "cells.csv", index=False)
+
+
+def _sample(g, construct, promoter, clone, ch, n, mean, **kw):
+    return dict(role="sample", group=g, strain=f"{g} {construct}{clone}", construct=construct,
+                promoter=promoter, clone=clone, reporter_channel=ch, n=n, mean=mean, **kw)
 
 
 def _run_dir(tmp: Path, ratio_red=float("nan")) -> Path:
@@ -64,6 +86,10 @@ def _run_dir(tmp: Path, ratio_red=float("nan")) -> Path:
     (run / "validation_report.json").write_text(json.dumps(
         {"passed": True, "n_failed": 0, "n_unresolved": 0, "n_report_only_not_met": 0,
          "missing_reference_strains": []}), encoding="utf-8")
+    _write_cells(run, [_sample("G9", "s", "syn", 1, "green", 50, 100.0), _sample("G9", "s", "syn", 2, "green", 50, 100.0),
+                       _sample("G9", "t", "TEF", 1, "green", 45, 400.0), _sample("G9", "t", "TEF", 2, "green", 45, 400.0),
+                       _sample("G9", "s", "syn", 1, "red", 20, 100.0), _sample("G9", "s", "syn", 2, "red", 30, 160.0),
+                       _sample("G9", "t", "TEF", 1, "red", 30, 400.0), _sample("G9", "t", "TEF", 2, "red", 30, 400.0)])
     return run
 
 
@@ -102,7 +128,7 @@ def _all_run(tmp: Path, groups=("G8", "G9")) -> Path:
     run = tmp / "run"
     a = run / "analysis"
     (a / "comparison").mkdir(parents=True)
-    pr, ag, ex, st, loc, nz, lad = [], [], [], [], [], [], []
+    pr, ag, ex, st, loc, nz, lad, cells = [], [], [], [], [], [], [], []
     for g in groups:
         dark = g == "G9"
         pr.append(dict(group=g, channel="green", metric="mean", test_construct="s", reference_construct="t",
@@ -135,10 +161,15 @@ def _all_run(tmp: Path, groups=("G8", "G9")) -> Path:
             lad.append(dict(channel="green", kind="sample", ladder_rank=None, group=g, name=c, clone=k, n=50,
                             integrated_mean=mean * 100, ci_low=mean * 90, ci_high=mean * 110,
                             n_saturated_excluded=0, order_check=None, expressing=not off))
+            cells.append(_sample(g, c, prom, k, "green", 50, mean, nuc=0.31 if dark else 0.5,
+                                 bfp=-5.0 if off else 300.0))
     for strain, exp, f in (("N-mNG", "nucleus", 0.45), ("C-mNG", "cytoplasm", 0.33)):
         loc.append(dict(role="localisation_reference", group="", unit=strain, strain=strain, construct="", clone="",
                         channel="green", expected_localisation=exp, n=40, nuc_fraction_median=f, ci_low=f - 0.01,
                         ci_high=f + 0.01, expressing=True, bracket=""))
+        cells.append(dict(role="localisation_reference", group="", strain=strain, construct="", promoter="",
+                          clone="", reporter_channel="green", n=40, mean=5000.0, nuc=f))
+    _write_cells(run, cells)
     for name, rows in (("promoter_ratio", pr), ("clone_agreement", ag), ("expression", ex),
                        ("expression_status", st), ("localisation", loc), ("noise", nz), ("ladder", lad)):
         pd.DataFrame(rows).to_csv(a / f"{name}.csv", index=False)
@@ -181,6 +212,30 @@ def test_all_groups_page_numbers_come_from_tables(tmp_path):
     assert "![Overview, detailed](results_all/figures/overview.png)" in page            # the run's own, kept
     assert "![Expression per clone](results_all/figures/compare_brightness.png)" in page   # drawn
     assert "### Noise vs expression level" not in page                       # figure absent -> no section
+    assert "Box plots drawn by `simple_plots.py`" in page and "Users" not in page
+
+
+def test_figures_need_the_cells_the_tables_came_from(tmp_path):
+    run = _all_run(tmp_path)
+    cells = pd.read_csv(run / "cells.csv")
+    cells.drop(index=cells.index[0]).to_csv(run / "cells.csv", index=False)   # one cell fewer than the table
+    with pytest.raises(ValueError, match="cells.csv does not hold the cells"):
+        mrp.build_all(run, tmp_path / "out")
+
+
+def test_without_cells_csv_only_the_scatter_is_drawn(tmp_path):
+    run = _all_run(tmp_path)
+    (run / "cells.csv").unlink()
+    out = tmp_path / "out"
+    out.mkdir()
+    mrp.build_all(run, out, highlight="G9")
+    drawn = {p.name for p in (out / "results_all" / "figures").glob("compare_*.png")}
+    assert drawn == {"compare_noise_vs_brightness.png"}
+
+
+def test_highlight_must_be_a_group(tmp_path):
+    with pytest.raises(SystemExit):
+        mrp.build_all(_all_run(tmp_path), tmp_path, highlight="G5")
 
 
 def test_all_groups_page_copies_small_files_only(tmp_path):

@@ -164,31 +164,31 @@ CV = SD / mean of per-cell fluorescence within a clone; CV² = variance / mean²
 
 ## Figures
 
-Drawn by `simple_plots.py` from the tables in [`results_G3/`](results_G3/), except *Noise vs expression level*, the run's own figure. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
+Box plots drawn by `simple_plots.py` from the single cells of the run (`cells.csv`, too large to publish) and the tables in [`results_G3/`](results_G3/); every clone's cell count and mean were checked against the tables first. Except *Noise vs expression level*, the run's own figure. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
 
 ### Synthetic promoter vs TEF1
 
 ![Synthetic promoter vs TEF1](results_G3/figures/promoter_strength_G3.png)
 
-The synthetic promoter's brightness as % of TEF1's in the same colour, raw and with each cell divided by its own TagBFP first. Bar = both clones pooled, with 95% CI, given only if the clones agree; a line without a bar spans the clone-by-clone ratios.
+Every synthetic cell divided by the TEF1 average of the same colour, raw and with each cell divided by its own TagBFP first (TagBFP-positive cells only). Box = the middle half of the cells, line = the median cell, whiskers 10th-90th percentile; dots = each synthetic clone against each TEF1 clone. Number = both clones pooled, or the range of the clone-by-clone values where they cannot be pooled. Dashed line: TEF1 = 1.
 
 ### Brightness per clone
 
 ![Brightness per clone](results_G3/figures/brightness_G3.png)
 
-Mean fluorescence per cell of every clone with 95% CI. Green and red are on separate axes because their counts are not comparable; the bracket gives the pooled ratio.
+Mean fluorescence of every cell, both clones of a construct together; dots = each clone's average, number = the average over the clones. Green and red counts are not comparable, so compare within one colour.
 
 ### Cell-to-cell variation
 
 ![Cell-to-cell variation](results_G3/figures/spread_G3.png)
 
-Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI. Unitless, so both colours share one axis.
+Every cell divided by its own clone's average, one box per clone, so a taller box means cells that differ more. Number = the spread (CV = SD / mean, as %). Unitless, so both colours compare.
 
-### Spread vs brightness
+### Noise vs brightness
 
-![Spread vs brightness](results_G3/figures/noise_vs_brightness_G3.png)
+![Noise vs brightness](results_G3/figures/noise_vs_brightness_G3.png)
 
-Spread of every clone (CV, as %) against its mean brightness, log axis, with the control strains in grey. Dimmer strains tend to vary more, so compare promoters at similar brightness.
+CV² of every clone against its average brightness, both on log axes, with the reference strains in grey. Dashed line = slope -1, the trend expected if expression level alone set the noise: dimmer clones vary more, so compare promoters against the line, not directly.
 
 ### Noise vs expression level
 
@@ -200,10 +200,10 @@ CV² against mean expression for every clone (green or red, clone 2 darker; circ
 
 ![Constructs vs the intensity ladder](results_G3/figures/reference_strains_G3.png)
 
-Total (integrated) fluorescence per cell of every clone next to the ladder strains (grey), as a share of the brightest one. No BFP normalisation (the controls carry no TagBFP). Saturated cells are excluded; the caption counts them.
+Total (integrated) fluorescence of every cell of each construct next to the intensity-ladder strains (dashed), brightest first. No BFP normalisation (the ladder strains carry no TagBFP). Saturated cells are excluded; the caption counts them.
 
 ### Nuclear localisation
 
 ![Nuclear localisation](results_G3/figures/nucleus_G3.png)
 
-Median nuclear fraction of every clone with 95% CI, against the reference strains (grey) of known location; band = range of the nuclear references.
+Nuclear fraction of every cell: the constructs (solid; dots = each clone's median) against the reference strains of known location (dashed); band = range of the nuclear references' medians.

@@ -41,7 +41,7 @@ import samples  # noqa: E402
 CH_TITLE = {"green": "green channel (mNeonGreen)", "red": "red channel (mScarlet-I)"}
 LINESTYLES = ["-", "--", ":", "-."]
 MARKERS = ["o", "s", "^", "D"]
-REPORTER_COLOUR = {"green": "#008a17", "red": "#ec4647"}   # green / red constructs (dataviz palette)
+REPORTER_COLOUR = {"green": "#2c965d", "red": "#c25c5f"}   # green / red constructs, as on the course website
 
 
 def _style() -> None:

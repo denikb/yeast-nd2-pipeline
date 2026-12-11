@@ -30,7 +30,7 @@ Synthetic / TEF1 expression (raw, pooled clones, 95% CI):
 | Objects segmented / passing filters | 60980 / 38181 |
 | Validation (held-out fields) | **passed** (0 failed, 0 unresolved, 3 report-only checks not met; reference strains with no usable cells: SNQ2-mSc) |
 | Pipeline code fingerprint | `caaa6e8b1ad49555` |
-| Repository commit when this page was built | `477127d` |
+| Repository commit when this page was built | `a6fa112` |
 | cells.csv SHA-256 | `f05608fcdf66af2a…` |
 
 ## 1. Synthetic promoter vs TEF1, per group
@@ -394,13 +394,13 @@ Mean **total** fluorescence per cell (integrated), compared within each colour.
 
 ## Figures
 
-Drawn by `simple_plots.py` from the tables in [`results_all/`](results_all/), except *Overview, detailed* and *Noise vs expression level*, the run's own figures. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
+Box plots drawn by `simple_plots.py` from the single cells of the run (`cells.csv`, too large to publish) and the tables in [`results_all/`](results_all/); every clone's cell count and mean were checked against the tables first. Except *Overview, detailed* and *Noise vs expression level*, the run's own figures. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
 
 ### Overview
 
 ![Overview](results_all/figures/compare_overview.png)
 
-Synthetic / TEF1 per group, then brightness, spread and nuclear share of every clone, green and red side by side. The figures below give the numbers.
+Green and red side by side, one box of single cells per construct or clone: synthetic ÷ TEF1 per group, brightness per cell, spread within each clone and nuclear fraction. The figures below give the details.
 
 ### Overview, detailed
 
@@ -412,25 +412,25 @@ A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey
 
 ![Synthetic / TEF1 per group](results_all/figures/compare_promoter_strength.png)
 
-Synthetic as % of TEF1 in each group and colour, raw and ÷ TagBFP. Bar = pooled ratio with 95% CI, only where all four clones express and the clones agree; a line without a bar spans the clone-vs-clone ratios between expressing clones.
+Every synthetic cell divided by the TEF1 average of the same group and colour, raw and ÷ TagBFP; dots = each synthetic clone against each TEF1 clone. Number = the pooled ratio where the clones can be pooled, else the range of the clone-by-clone values. Unitless, so groups and colours compare.
 
 ### Expression per clone
 
 ![Expression per clone](results_all/figures/compare_brightness.png)
 
-Mean fluorescence per cell of every clone (95% CI), one row per group on a shared scale per colour; not-expressing clones get a note instead of a bar. n per clone under each bar.
+Mean fluorescence of every cell per construct and group (S = synthetic, T = TEF1, both clones together; dots = each clone's average). Dashed: not above background. Compare within one colour.
 
 ### Cell-to-cell variation
 
 ![Cell-to-cell variation](results_all/figures/compare_spread.png)
 
-Spread of the cells within each clone (CV = SD / mean, as %) with 95% CI, one scale for every panel.
+Every cell divided by its clone's average, one box per clone (S1, S2, T1, T2); number = the spread (CV = SD / mean, as %). One scale for every group and colour.
 
-### Spread vs brightness
+### Noise vs brightness
 
-![Spread vs brightness](results_all/figures/compare_noise_vs_brightness.png)
+![Noise vs brightness](results_all/figures/compare_noise_vs_brightness.png)
 
-Spread of every clone (CV, as %) against its mean brightness, log axis, one row per group, with the control strains in grey. Dimmer strains tend to vary more, so compare promoters at similar brightness.
+CV² of every clone against its average brightness, both on log axes; the highlighted group ringed and named, the reference strains grey. Dashed line = slope -1, the trend expected if expression level alone set the noise.
 
 ### Noise vs expression level
 
@@ -442,10 +442,10 @@ Every clone (green or red, clone 2 darker; synthetic filled, TEF hollow; shape =
 
 ![Constructs vs the intensity ladder](results_all/figures/compare_reference_strains.png)
 
-Mean total (integrated) fluorescence per cell of every clone next to the ladder strains (grey), as a share of the brightest one.
+Total (integrated) fluorescence of every cell of each construct next to the intensity-ladder strains (dashed), brightest first.
 
 ### Nuclear localisation
 
 ![Nuclear localisation](results_all/figures/compare_nucleus.png)
 
-Median nuclear fraction of every clone and reference strain; band = range of the nuclear references.
+Nuclear fraction of every cell, constructs against the reference strains of known location (dashed); band = range of the nuclear references' medians.
