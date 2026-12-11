@@ -104,9 +104,10 @@ def test_page_numbers_come_from_tables(tmp_path):
     assert "A-mNG 7" in page                                         # saturation caveat
     assert "1 of 1 clones lie within or above" in page
     assert "Validation on held-out fields: passed." in page
-    assert "![Synthetic promoter vs TEF1](results_G9/figures/promoter_strength_G9.png)" in page   # drawn
-    assert "![Noise vs expression level](results_G9/figures/cv2_vs_mean_G9.png)" in page          # copied
-    assert "### Brightness per clone" not in page                     # no expression table -> no figure
+    assert "![Figure 1. Expression level](results_G9/figures/expression_G9.png)" in page   # cells + ratio table
+    assert "![Figure 2. Noise vs expression level](results_G9/figures/noise_G9.png)" in page
+    assert "Figure 3" not in page                                     # no clone of a known promoter: no nucleus
+    assert "cv2_vs_mean" not in page                                  # the run's own figures stay in the run
 
 
 def test_copies_small_files_only_and_strips_local_paths(tmp_path):
@@ -114,9 +115,9 @@ def test_copies_small_files_only_and_strips_local_paths(tmp_path):
     out.mkdir()
     mrp.build(_run_dir(tmp_path), "G9", out)
     copied = {p.relative_to(out / "results_G9").as_posix() for p in (out / "results_G9").rglob("*") if p.is_file()}
-    assert {"figures/promoter_strength_G9.png", "figures/cv2_vs_mean_G9.png"} <= copied
-    assert "figures/promoter_bars_G9.png" not in copied               # the run's old figure is not published
-    assert (out / "results_G9" / "figures" / "promoter_strength_G9.png").read_bytes()[:4] == b"\x89PNG"
+    assert {"figures/expression_G9.png", "figures/noise_G9.png"} <= copied
+    assert not {"figures/promoter_bars_G9.png", "figures/cv2_vs_mean_G9.png"} & copied   # run's figures stay
+    assert (out / "results_G9" / "figures" / "expression_G9.png").read_bytes()[:4] == b"\x89PNG"
     assert not any(c.endswith(".svg") for c in copied)
     log = (out / "results_G9" / "analysis_log.json").read_text(encoding="utf-8")
     assert "Users" not in log and json.loads(log)["cells_csv"] == "cells.csv"
@@ -208,11 +209,37 @@ def test_all_groups_page_numbers_come_from_tables(tmp_path):
     assert "**TEF, green: 10-fold** between groups" in page                  # same construct, other group
     assert "**Not nuclear: G9 s (0.31), G9 t (0.31).**" in page               # closer to non-nuclear refs
     assert "A6 position 2 - too crowded" in page
-    assert "![Overview](results_all/figures/compare_overview.png)" in page              # drawn, at the top
-    assert "![Overview, detailed](results_all/figures/overview.png)" in page            # the run's own, kept
-    assert "![Expression per clone](results_all/figures/compare_brightness.png)" in page   # drawn
-    assert "### Noise vs expression level" not in page                       # figure absent -> no section
-    assert "Box plots drawn by `simple_plots.py`" in page and "Users" not in page
+    assert "![Figure 1. Expression level](results_all/figures/compare_expression.png)" in page
+    assert "![Figure 2. Nuclear localisation](results_all/figures/compare_nucleus.png)" in page
+    assert "![Figure 3. Noise vs expression level](results_all/figures/compare_noise.png)" in page
+    assert "overview" not in page.lower()                                    # three figures, nothing else
+    assert "{hl}" not in page and "shaded. " not in page                     # no --highlight, no sentence
+    assert "Drawn by `simple_plots.py`" in page and "Users" not in page
+
+
+def test_highlight_is_named_in_the_figure_legends(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    page = mrp.build_all(_all_run(tmp_path), out, highlight="G9").read_text(encoding="utf-8")
+    assert "Group 9 is shaded." in page and "Group 9's clones are drawn larger and named" in page
+
+
+def test_ratio_written_above_each_group():
+    def ratio(**kw):
+        return dict(group="G1", channel="green", metric="mean", test_construct="s", reference_construct="t", **kw)
+    run = mrp.simple_plots._Run({"promoter_ratio": pd.DataFrame([
+        ratio(level="pooled", ratio=0.2, ci_low=0.1916, ci_high=0.21, status="pooled (clones agree)"),
+        {**ratio(level="pooled", ratio=float("nan"), ci_low=float("nan"), ci_high=float("nan"),
+                 status="NOT POOLED: not expressing: s #1"), "channel": "red"},
+        {**ratio(level="clone_pair", ratio=0.0617, ci_low=0.05, ci_high=0.07, status=""), "channel": "red"},
+        {**ratio(level="clone_pair", ratio=0.118, ci_low=0.09, ci_high=0.18, status=""), "channel": "red"},
+        {**ratio(level="pooled", ratio=0.142241, ci_low=0.139806, ci_high=0.144513, status="pooled (clones agree)"),
+         "group": "G3"},
+    ])}, {})
+    assert run.ratio_text("G1", "green") == "0.20×\n(0.19–0.21)"       # pooled, with its 95% CI
+    assert run.ratio_text("G3", "green") == "0.142×\n(0.140–0.145)"    # a digit more for a narrow CI
+    assert run.ratio_text("G1", "red") == "0.062–0.12×\n(not pooled)"   # range of the clone pairs
+    assert run.ratio_text("G2", "green") == ""                          # no ratio: nothing written
 
 
 def test_figures_need_the_cells_the_tables_came_from(tmp_path):
@@ -230,7 +257,7 @@ def test_without_cells_csv_only_the_scatter_is_drawn(tmp_path):
     out.mkdir()
     mrp.build_all(run, out, highlight="G9")
     drawn = {p.name for p in (out / "results_all" / "figures").glob("compare_*.png")}
-    assert drawn == {"compare_noise_vs_brightness.png"}
+    assert drawn == {"compare_noise.png"}
 
 
 def test_highlight_must_be_a_group(tmp_path):
@@ -243,9 +270,9 @@ def test_all_groups_page_copies_small_files_only(tmp_path):
     out.mkdir()
     mrp.build_all(_all_run(tmp_path), out)
     copied = {q.relative_to(out / "results_all").as_posix() for q in (out / "results_all").rglob("*") if q.is_file()}
-    assert {"figures/overview.png", "groups_summary.csv", "expression_status.csv"} <= copied
-    assert {f"figures/compare_{s}.png" for s in ("promoter_strength", "brightness", "spread", "nucleus",
-                                                 "noise_vs_brightness", "overview")} <= copied
+    assert {"groups_summary.csv", "expression_status.csv"} <= copied
+    assert {c for c in copied if c.startswith("figures/")} == {
+        f"figures/compare_{s}.png" for s in ("expression", "nucleus", "noise")}   # the run's overview stays
     assert not any(c.endswith(".svg") for c in copied)
     log = (out / "results_all" / "analysis_log.json").read_text(encoding="utf-8")
     assert "Users" not in log

@@ -12,9 +12,9 @@ Writes, in the pipeline folder (or --dest):
     RESULTS_<group>.md / RESULTS_ALL.md     the page
     results_<group>/ / results_all/         summary.txt, validation_output.txt, the
                                             analysis CSVs and the PNG figures shown
-The figures are box plots drawn by simple_plots.py from the run's cells.csv and the
-analysis tables (the cells are checked against the tables first); the few listed in
-RUN_FIGURES are copied from the run as plots.py drew them.
+The three figures (expression level, nuclear localisation, noise vs expression level) are
+drawn by simple_plots.py from the run's cells.csv and the analysis tables (the cells are
+checked against the tables first); their legends are part of the page.
 Large files (cells.csv, cache, images) are never copied.
 """
 
@@ -38,40 +38,32 @@ TABLES =["promoter_ratio", "clone_agreement", "expression", "ladder", "localisat
 CHANNEL_NAME = {"green": "green (mNeonGreen)", "red": "red (mScarlet-I)", "bfp": "blue (TagBFP)"}
 METRIC_NAME = {"mean": "raw", "bfp_ratio": "BFP-normalised"}
 
-# Figure order and what each one shows. Findings are added from the data below. Every figure
-# is drawn by simple_plots.py, except those in RUN_FIGURES, which are copied from the run.
+# The figures, in page order: one per question the course asks of the constructs (how bright, how
+# well in the nucleus, how noisy). Each is drawn by simple_plots.py; the text is its legend.
+_BOXES = ("Box = 25th-75th percentile of the cells, thick line = the median cell, whiskers = "
+          "10th-90th percentile.")
+_EXPRESSION = (
+    "Mean fluorescence per cell of every cell of each construct, both clones together (log axis). "
+    + _BOXES + " Dots = each clone's mean. Number above = synthetic ÷ TEF1 (mean per cell) with its "
+    "95% CI, both clones pooled; where the clones cannot be pooled, the range of the clone-by-clone "
+    "ratios (*not pooled*). † = one of the two clones does not express and is left out of the box; "
+    "n.e. = not expressing.")
+_NUCLEUS = (
+    "Fraction of each cell's fluorescence that lies in the nucleus. " + _BOXES + " Dots = each "
+    "clone's median. Shaded = the range of the reference strains' medians: nuclear (darker) and "
+    "cytoplasmic or membrane (lighter). There is no nuclear stain - the nucleus is estimated from "
+    "the reporter itself - so read the fraction only against the references.")
+_NOISE = (
+    "Cell-to-cell noise (CV² = variance / mean²) of every clone against its mean fluorescence per "
+    "cell, both log axes; bars = 95% CI. Filled = synthetic promoter, open = TEF1; grey = the "
+    "reference strains. Dashed line: CV² ∝ 1/mean through the clones, the trend expected if "
+    "expression level alone set the noise, so compare promoters against the line, not directly.")
+_PANELS = "**a**, mNeonGreen; **b**, mScarlet-I, on separate axes because green and red counts are not comparable. "
 FIGURES = [
-    ("promoter_strength", "Synthetic promoter vs TEF1",
-     "Every synthetic cell divided by the TEF1 average of the same colour, raw and with each cell "
-     "divided by its own TagBFP first (TagBFP-positive cells only). Box = the middle half of the cells, "
-     "line = the median cell, whiskers 10th-90th percentile; dots = each synthetic clone against each "
-     "TEF1 clone. Number = both clones pooled, or the range of the clone-by-clone values where they "
-     "cannot be pooled. Dashed line: TEF1 = 1."),
-    ("brightness", "Brightness per clone",
-     "Mean fluorescence of every cell, both clones of a construct together; dots = each clone's "
-     "average, number = the average over the clones. Green and red counts are not comparable, so "
-     "compare within one colour."),
-    ("spread", "Cell-to-cell variation",
-     "Every cell divided by its own clone's average, one box per clone, so a taller box means cells "
-     "that differ more. Number = the spread (CV = SD / mean, as %). Unitless, so both colours compare."),
-    ("noise_vs_brightness", "Noise vs brightness",
-     "CV² of every clone against its average brightness, both on log axes, with the reference strains "
-     "in grey. Dashed line = slope -1, the trend expected if expression level alone set the noise: "
-     "dimmer clones vary more, so compare promoters against the line, not directly."),
-    ("cv2_vs_mean", "Noise vs expression level",
-     "CV² against mean expression for every clone (green or red, clone 2 darker; circle = synthetic, "
-     "square = TEF) and control strain (grey). "
-     "Noise falls as expression rises, so a weaker promoter is expected to look noisier; "
-     "compare promoters against this trend, not directly."),
-    ("reference_strains", "Constructs vs the intensity ladder",
-     "Total (integrated) fluorescence of every cell of each construct next to the intensity-ladder "
-     "strains (dashed), brightest first. No BFP normalisation (the ladder strains carry no TagBFP). "
-     "Saturated cells are excluded; the caption counts them."),
-    ("nucleus", "Nuclear localisation",
-     "Nuclear fraction of every cell: the constructs (solid; dots = each clone's median) against the "
-     "reference strains of known location (dashed); band = range of the nuclear references' medians."),
+    ("expression", "Expression level", _PANELS + _EXPRESSION),
+    ("nucleus", "Nuclear localisation", "**a**, mNeonGreen; **b**, mScarlet-I. " + _NUCLEUS),
+    ("noise", "Noise vs expression level", "**a**, mNeonGreen; **b**, mScarlet-I. " + _NOISE),
 ]
-RUN_FIGURES = {"cv2_vs_mean", "overview", "compare_cv2_vs_mean"}   # copied, as plots.py drew them
 
 
 def _f(x, d=2):
@@ -312,21 +304,25 @@ def sec_controls(d) -> str:
             + _table(["Colour"] + names + ["z", ""], bg_rows))
 
 
-def _figures_note(rel: str, figures) -> str:
-    copied = [f"*{title}*" for stem, title, _ in figures if stem in RUN_FIGURES]
-    return ("Box plots drawn by `simple_plots.py` from the single cells of the run (`cells.csv`, too large "
-            f"to publish) and the tables in [`{rel}/`]({rel}/); every clone's cell count and mean were checked "
-            "against the tables first"
-            + (f". Except {' and '.join(copied)}, the run's own figure{'s' if len(copied) > 1 else ''}" if copied else "")
-            + ". The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.")
+def _figures_note(rel: str) -> str:
+    return ("Drawn by `simple_plots.py` from the single cells of the run (`cells.csv`, too large to publish) "
+            f"and the tables in [`{rel}/`]({rel}/); every clone's cell count and mean were checked against the "
+            "tables first. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and "
+            "editable SVG.")
+
+
+def _figures(shown, rel: str) -> str:
+    """The figures section: each figure numbered, with its legend under it."""
+    out = ["## Figures\n", _figures_note(rel)]
+    for i, (name, title, text) in enumerate(shown, 1):
+        out += [f"\n### Figure {i}. {title}\n", f"![Figure {i}. {title}]({rel}/figures/{name})\n",
+                f"**Figure {i}. {title}.** {text}"]
+    return "\n".join(out)
 
 
 def sec_figures(fig_dir: Path, group, rel: str) -> str:
-    shown = [(stem, title, text) for stem, title, text in FIGURES if (fig_dir / f"{stem}_{group}.png").exists()]
-    out = ["## Figures\n", _figures_note(rel, shown)]
-    for stem, title, text in shown:
-        out += [f"\n### {title}\n", f"![{title}]({rel}/figures/{stem}_{group}.png)\n", text]
-    return "\n".join(out)
+    return _figures([(f"{stem}_{group}.png", title, text) for stem, title, text in FIGURES
+                     if (fig_dir / f"{stem}_{group}.png").exists()], rel)
 
 
 def sec_caveats(d, notes) -> str:
@@ -355,42 +351,25 @@ def sec_caveats(d, notes) -> str:
 
 # ------------------------------------------------------ all groups compared --
 
+# The same three figures with every group side by side. "{hl}" is filled in with the highlighted
+# group (--highlight), or the sentence holding it is left out.
 COMPARE_FIGURES = [
-    ("compare_overview", "Overview",
-     "Green and red side by side, one box of single cells per construct or clone: synthetic ÷ TEF1 per "
-     "group, brightness per cell, spread within each clone and nuclear fraction. The figures below give "
-     "the details."),
-    ("overview", "Overview, detailed",
-     "A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey triangle where "
-     "a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, "
-     "one colour per panel because green and red counts are not comparable. D-E: noise against "
-     "expression level. F: nuclear fraction of every clone against the reference strains. B-F: green "
-     "or red by reporter, clone 2 darker, synthetic filled, TEF hollow."),
-    ("compare_promoter_strength", "Synthetic / TEF1 per group",
-     "Every synthetic cell divided by the TEF1 average of the same group and colour, raw and ÷ TagBFP; "
-     "dots = each synthetic clone against each TEF1 clone. Number = the pooled ratio where the clones can "
-     "be pooled, else the range of the clone-by-clone values. Unitless, so groups and colours compare."),
-    ("compare_brightness", "Expression per clone",
-     "Mean fluorescence of every cell per construct and group (S = synthetic, T = TEF1, both clones "
-     "together; dots = each clone's average). Dashed: not above background. Compare within one colour."),
-    ("compare_spread", "Cell-to-cell variation",
-     "Every cell divided by its clone's average, one box per clone (S1, S2, T1, T2); number = the spread "
-     "(CV = SD / mean, as %). One scale for every group and colour."),
-    ("compare_noise_vs_brightness", "Noise vs brightness",
-     "CV² of every clone against its average brightness, both on log axes; the highlighted group ringed "
-     "and named, the reference strains grey. Dashed line = slope -1, the trend expected if expression "
-     "level alone set the noise."),
-    ("compare_cv2_vs_mean", "Noise vs expression level",
-     "Every clone (green or red, clone 2 darker; synthetic filled, TEF hollow; shape = group) and the "
-     "control strains (grey). Noise falls as "
-     "expression rises, so compare promoters against this trend."),
-    ("compare_reference_strains", "Constructs vs the intensity ladder",
-     "Total (integrated) fluorescence of every cell of each construct next to the intensity-ladder "
-     "strains (dashed), brightest first."),
+    ("compare_expression", "Expression level",
+     _PANELS + "Groups side by side; filled box = synthetic promoter, open = TEF1. {hl} is shaded. " + _EXPRESSION),
     ("compare_nucleus", "Nuclear localisation",
-     "Nuclear fraction of every cell, constructs against the reference strains of known location "
-     "(dashed); band = range of the nuclear references' medians."),
+     "**a**, mNeonGreen; **b**, mScarlet-I. Groups side by side; filled box = synthetic promoter, "
+     "open = TEF1. " + _NUCLEUS),
+    ("compare_noise", "Noise vs expression level",
+     "**a**, mNeonGreen; **b**, mScarlet-I. {hl}'s clones are drawn larger and named, the other groups' "
+     "lighter. " + _NOISE),
 ]
+
+
+def _with_highlight(text: str, highlight: str | None) -> str:
+    """Fill in the highlighted group, or drop the sentence that names it."""
+    if highlight:
+        return text.replace("{hl}", simple_plots._gname(highlight))
+    return ". ".join(s for s in text.split(". ") if "{hl}" not in s)
 
 
 def load_all(run_dir: Path) -> dict:
@@ -689,15 +668,12 @@ def sec_caveats_all(d, notes) -> str:
     return "## Caveats\n\n" + "\n".join(f"- {n}" for n in uniq)
 
 
-def sec_figures_all(fig_dir: Path, rel: str) -> str:
-    shown = [(stem, title, text) for stem, title, text in COMPARE_FIGURES if (fig_dir / f"{stem}.png").exists()]
-    out = ["## Figures\n", _figures_note(rel, shown)]
-    for stem, title, text in shown:
-        out += [f"\n### {title}\n", f"![{title}]({rel}/figures/{stem}.png)\n", text]
-    return "\n".join(out)
+def sec_figures_all(fig_dir: Path, rel: str, highlight: str | None = None) -> str:
+    return _figures([(f"{stem}.png", title, _with_highlight(text, highlight)) for stem, title, text
+                     in COMPARE_FIGURES if (fig_dir / f"{stem}.png").exists()], rel)
 
 
-def _copy_small_files(d, run_dir: Path, out_dir: Path, figure_dir: Path, figures: list[str]) -> None:
+def _copy_small_files(d, run_dir: Path, out_dir: Path) -> None:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     (out_dir / "figures").mkdir(parents=True)
@@ -709,9 +685,6 @@ def _copy_small_files(d, run_dir: Path, out_dir: Path, figure_dir: Path, figures
         (out_dir / "analysis_log.json").write_text(json.dumps(alog, indent=1), encoding="utf-8")
     if (run_dir / "validation_output.txt").exists():
         shutil.copy2(run_dir / "validation_output.txt", out_dir / "validation_output.txt")
-    for name in figures:                         # PNG only; the run's SVGs stay in the run
-        if (figure_dir / name).exists():
-            shutil.copy2(figure_dir / name, out_dir / "figures" / name)
 
 
 def _cells(run_dir: Path, settings: dict) -> pd.DataFrame | None:
@@ -734,8 +707,7 @@ def build_all(run_dir: Path, dest: Path, highlight: str | None = None) -> Path:
         raise SystemExit(f"--highlight {highlight}: not one of {', '.join(d['groups'])}")
     rel = "results_all"
     out_dir = dest / rel
-    _copy_small_files(d, run_dir, out_dir, d["adir"] / "comparison",
-                      [f"{s}.png" for s, _, _ in COMPARE_FIGURES if s in RUN_FIGURES])
+    _copy_small_files(d, run_dir, out_dir)
     simple_plots.draw_all(d["t"], d["settings"], d["groups"], out_dir / "figures",
                           cells=_cells(run_dir, d["settings"]), highlight=highlight)
     gs = d["adir"] / "comparison" / "groups_summary.csv"
@@ -754,12 +726,10 @@ def build_all(run_dir: Path, dest: Path, highlight: str | None = None) -> Path:
         f"[`summary.txt`]({rel}/summary.txt), [`groups_summary.csv`]({rel}/groups_summary.csv) and the CSV "
         f"tables in [`{rel}/`]({rel}/).",
         sec_glance_all(d),
-        next((f"![Overview]({rel}/figures/{p})" for p in ("compare_overview.png", "overview.png")
-              if (out_dir / "figures" / p).exists()), ""),
         sec_provenance(d, "all", dest),
         sec_ratio_all(d), e_txt, l_txt, z_txt, lad_txt, sec_controls(d).replace("## 5. Controls", "## 6. Controls"),
         sec_caveats_all(d, n1 + n2 + n3 + n4),
-        sec_figures_all(out_dir / "figures", rel),
+        sec_figures_all(out_dir / "figures", rel, highlight),
     ]) + "\n"
     md = dest / "RESULTS_ALL.md"
     md.write_text(page.replace("\n\n\n\n", "\n\n"), encoding="utf-8", newline="\n")
@@ -772,8 +742,7 @@ def build(run_dir: Path, group: str, dest: Path) -> Path:
     d = load(run_dir, group)
     rel = f"results_{group}"
     out_dir = dest / rel
-    _copy_small_files(d, run_dir, out_dir, d["adir"] / "figures",
-                      [f"{s}_{group}.png" for s, _, _ in FIGURES if s in RUN_FIGURES])
+    _copy_small_files(d, run_dir, out_dir)
     settings = d["alog"].get("analysis_settings", {})
     simple_plots.draw_group(d["t"], settings, group, out_dir / "figures", cells=_cells(run_dir, settings))
 
@@ -805,7 +774,7 @@ def main(argv=None) -> int:
     which.add_argument("--group", help="one group: RESULTS_<group>.md")
     which.add_argument("--all", action="store_true", help="every group compared: RESULTS_ALL.md")
     ap.add_argument("--dest", type=Path, default=here, help="where the page goes (default: pipeline folder)")
-    ap.add_argument("--highlight", help="with --all: the group drawn heavier and named in the figures, e.g. G3")
+    ap.add_argument("--highlight", help="with --all: the group marked in the figures (shaded, its clones named), e.g. G3")
     a = ap.parse_args(argv)
     if a.highlight and not a.all:
         ap.error("--highlight goes with --all")

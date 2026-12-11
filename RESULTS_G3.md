@@ -164,46 +164,22 @@ CV = SD / mean of per-cell fluorescence within a clone; CV² = variance / mean²
 
 ## Figures
 
-Box plots drawn by `simple_plots.py` from the single cells of the run (`cells.csv`, too large to publish) and the tables in [`results_G3/`](results_G3/); every clone's cell count and mean were checked against the tables first. Except *Noise vs expression level*, the run's own figure. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
+Drawn by `simple_plots.py` from the single cells of the run (`cells.csv`, too large to publish) and the tables in [`results_G3/`](results_G3/); every clone's cell count and mean were checked against the tables first. The run's analysis folder also keeps the detailed figures of `plots.py`, as PNG and editable SVG.
 
-### Synthetic promoter vs TEF1
+### Figure 1. Expression level
 
-![Synthetic promoter vs TEF1](results_G3/figures/promoter_strength_G3.png)
+![Figure 1. Expression level](results_G3/figures/expression_G3.png)
 
-Every synthetic cell divided by the TEF1 average of the same colour, raw and with each cell divided by its own TagBFP first (TagBFP-positive cells only). Box = the middle half of the cells, line = the median cell, whiskers 10th-90th percentile; dots = each synthetic clone against each TEF1 clone. Number = both clones pooled, or the range of the clone-by-clone values where they cannot be pooled. Dashed line: TEF1 = 1.
+**Figure 1. Expression level.** **a**, mNeonGreen; **b**, mScarlet-I, on separate axes because green and red counts are not comparable. Mean fluorescence per cell of every cell of each construct, both clones together (log axis). Box = 25th-75th percentile of the cells, thick line = the median cell, whiskers = 10th-90th percentile. Dots = each clone's mean. Number above = synthetic ÷ TEF1 (mean per cell) with its 95% CI, both clones pooled; where the clones cannot be pooled, the range of the clone-by-clone ratios (*not pooled*). † = one of the two clones does not express and is left out of the box; n.e. = not expressing.
 
-### Brightness per clone
+### Figure 2. Nuclear localisation
 
-![Brightness per clone](results_G3/figures/brightness_G3.png)
+![Figure 2. Nuclear localisation](results_G3/figures/nucleus_G3.png)
 
-Mean fluorescence of every cell, both clones of a construct together; dots = each clone's average, number = the average over the clones. Green and red counts are not comparable, so compare within one colour.
+**Figure 2. Nuclear localisation.** **a**, mNeonGreen; **b**, mScarlet-I. Fraction of each cell's fluorescence that lies in the nucleus. Box = 25th-75th percentile of the cells, thick line = the median cell, whiskers = 10th-90th percentile. Dots = each clone's median. Shaded = the range of the reference strains' medians: nuclear (darker) and cytoplasmic or membrane (lighter). There is no nuclear stain - the nucleus is estimated from the reporter itself - so read the fraction only against the references.
 
-### Cell-to-cell variation
+### Figure 3. Noise vs expression level
 
-![Cell-to-cell variation](results_G3/figures/spread_G3.png)
+![Figure 3. Noise vs expression level](results_G3/figures/noise_G3.png)
 
-Every cell divided by its own clone's average, one box per clone, so a taller box means cells that differ more. Number = the spread (CV = SD / mean, as %). Unitless, so both colours compare.
-
-### Noise vs brightness
-
-![Noise vs brightness](results_G3/figures/noise_vs_brightness_G3.png)
-
-CV² of every clone against its average brightness, both on log axes, with the reference strains in grey. Dashed line = slope -1, the trend expected if expression level alone set the noise: dimmer clones vary more, so compare promoters against the line, not directly.
-
-### Noise vs expression level
-
-![Noise vs expression level](results_G3/figures/cv2_vs_mean_G3.png)
-
-CV² against mean expression for every clone (green or red, clone 2 darker; circle = synthetic, square = TEF) and control strain (grey). Noise falls as expression rises, so a weaker promoter is expected to look noisier; compare promoters against this trend, not directly.
-
-### Constructs vs the intensity ladder
-
-![Constructs vs the intensity ladder](results_G3/figures/reference_strains_G3.png)
-
-Total (integrated) fluorescence of every cell of each construct next to the intensity-ladder strains (dashed), brightest first. No BFP normalisation (the ladder strains carry no TagBFP). Saturated cells are excluded; the caption counts them.
-
-### Nuclear localisation
-
-![Nuclear localisation](results_G3/figures/nucleus_G3.png)
-
-Nuclear fraction of every cell: the constructs (solid; dots = each clone's median) against the reference strains of known location (dashed); band = range of the nuclear references' medians.
+**Figure 3. Noise vs expression level.** **a**, mNeonGreen; **b**, mScarlet-I. Cell-to-cell noise (CV² = variance / mean²) of every clone against its mean fluorescence per cell, both log axes; bars = 95% CI. Filled = synthetic promoter, open = TEF1; grey = the reference strains. Dashed line: CV² ∝ 1/mean through the clones, the trend expected if expression level alone set the noise, so compare promoters against the line, not directly.

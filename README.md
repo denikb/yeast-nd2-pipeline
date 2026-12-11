@@ -12,10 +12,12 @@ background and saturation settings in `config.yaml` were chosen for these images
 results page for your group after `run_all.py`: `python make_results_page.py results/<group> --group <group>`,
 then commit `RESULTS_<group>.md` and `results_<group>/` (small files only; no images or cells.csv).
 For a whole-plate run: `python make_results_page.py results/full --all` writes `RESULTS_ALL.md` and `results_all/`
-(add `--highlight <group>` to draw one group heavier and name its clones).
-The figures on these pages are box plots of the single cells that `simple_plots.py` draws from the run's
-`cells.csv` (checked against the analysis tables first), in the style of the course website's flow-cytometry
-figures; the detailed figures of a run stay in its `analysis*/figures/` folder.
+(add `--highlight <group>` to shade one group and name its clones).
+Each page has three figures, one per question the course script asks of the constructs: expression level
+(with synthetic ÷ TEF1 above each group), nuclear localisation against the reference strains, and noise vs
+expression level. `simple_plots.py` draws them from the single cells of the run's `cells.csv` (checked
+against the analysis tables first) in journal layout - green and red in separate panels, the legends on the
+page; the detailed figures of a run stay in its `analysis*/figures/` folder.
 
 ## 1. Install (once per computer)
 
