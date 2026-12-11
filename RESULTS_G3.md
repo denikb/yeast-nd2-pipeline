@@ -194,7 +194,7 @@ Spread of every clone (CV, as %) against its mean brightness, log axis, with the
 
 ![Noise vs expression level](results_G3/figures/cv2_vs_mean_G3.png)
 
-CV² against mean expression for every clone (coloured) and control strain (grey). Noise falls as expression rises, so a weaker promoter is expected to look noisier; compare promoters against this trend, not directly.
+CV² against mean expression for every clone (green or red, clone 2 darker; circle = synthetic, square = TEF) and control strain (grey). Noise falls as expression rises, so a weaker promoter is expected to look noisier; compare promoters against this trend, not directly.
 
 ### Constructs vs the intensity ladder
 

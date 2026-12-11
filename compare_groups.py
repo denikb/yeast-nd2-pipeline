@@ -99,6 +99,28 @@ def _mfc(color, n, a):
     return "white" if n < a["min_cells_per_clone"] else color
 
 
+def _clone_style(ch, promoter, clone, a):
+    """(edge, face) of a clone marker, as on the results pages: green or red by reporter, clone 2
+    darker; filled = test promoter, hollow = reference promoter."""
+    col = plots._reporter_color(ch, clone)
+    return col, (col if promoter == a["promoter_test"] else "white")
+
+
+def _few_cells(ax, x, y, n, a):
+    """Write n next to a clone with fewer cells than the configured minimum."""
+    if n < a["min_cells_per_clone"]:
+        ax.annotate(f"n={int(n)}", (x, y), xytext=(4, -7), textcoords="offset points", fontsize=5.5,
+                    color="#666666")
+
+
+def _style_key(a, ch):
+    """Legend entries for _clone_style."""
+    return [Line2D([], [], marker="o", ls="", color="#666666", label=f"{a['promoter_test']} (filled)"),
+            Line2D([], [], marker="o", ls="", color="#666666", mfc="white", label=f"{a['promoter_reference']} (hollow)"),
+            Line2D([], [], marker="o", ls="", color=plots._reporter_color(ch, "1"), label="clone 1"),
+            Line2D([], [], marker="o", ls="", color=plots._reporter_color(ch, "2"), label="clone 2 (darker)")]
+
+
 def _dark(t) -> set:
     """(group, construct, clone) of clones with no signal above background."""
     st = t["expression_status"]
@@ -122,7 +144,7 @@ def _expression_panel(ax, t, a, ch, small=False):
             if d.empty:
                 continue
             x = gi + (pi - 0.5) * 0.4
-            col = plots._color(prom, a)
+            col = plots._reporter_color(ch)
             ok = [(_, r) for _, r in d.iterrows() if (g, r["construct"], r["clone"]) not in dark]
             if ok:
                 ax.hlines(np.mean([r["mean"] for _, r in ok]), x - 0.13, x + 0.13, color=col, linewidth=2)
@@ -133,8 +155,10 @@ def _expression_panel(ax, t, a, ch, small=False):
                     ax.scatter(xo, floor, marker="x", s=22, color=NE_COLOR, zorder=3)
                     ne_x.append(xo)
                     continue
-                _err(ax, xo, r["mean"], r["ci_low"], r["ci_high"], fmt=MARKERS[j % 4], ms=ms,
-                     color=col, mfc=_mfc(col, r["n"], a), elinewidth=1, zorder=3)
+                edge, face = _clone_style(ch, prom, r["clone"], a)
+                _err(ax, xo, r["mean"], r["ci_low"], r["ci_high"], fmt="o", ms=ms,
+                     color=edge, mfc=face, elinewidth=1, zorder=3)
+                _few_cells(ax, xo, r["mean"], r["n"], a)
             if ne_x:
                 ax.annotate("n.e.", (np.mean(ne_x), floor), xytext=(0, 4), textcoords="offset points",
                             ha="center", fontsize=5.5, color="#666666")
@@ -208,12 +232,11 @@ def fig_expression(t, a, out, made):
                                        o[o["group"] == g].sort_values(["o", "clone"])["n"]) for g in groups]
         ax.set_xticks(range(len(groups)), ticks, fontsize=7)
         ax.set_title(f"Expression per clone, {CH[ch]}")
-    handles = [Line2D([], [], marker="o", ls="", color=plots._color(p, a), label=p) for p in _promoter_order(a)]
-    handles += [Line2D([], [], marker=MARKERS[k], ls="", color="#666666", label=f"clone {k + 1}") for k in range(2)]
-    handles += [Line2D([], [], marker="x", ls="", color=NE_COLOR, label="n.e. = not expressing")]
+    handles = _style_key(a, chans[0]) + [Line2D([], [], marker="x", ls="", color=NE_COLOR, label="n.e. = not expressing")]
     axes[-1].legend(handles=handles, loc="upper left", fontsize=6.5)
-    plots._caption(fig, "Markers: each clone's mean with 95% bootstrap CI (hollow = fewer than "
-                        f"{a['min_cells_per_clone']} cells); short line: mean of the expressing clones. Log axis: "
+    plots._caption(fig, "Markers: each clone's mean with 95% bootstrap CI (green or red by reporter, darker = clone 2; "
+                        f"filled = {a['promoter_test']}, hollow = {a['promoter_reference']}; n written next to clones "
+                        f"with fewer than {a['min_cells_per_clone']} cells); short line: mean of the expressing clones. Log axis: "
                         "values span more than two orders of magnitude. n.e.: clone median below "
                         f"{a['expressing_sd']:g} SD of the background strains. n under each group: synthetic "
                         "#1/#2, TEF #1/#2. Green and red on separate axes: their counts are not comparable.")
@@ -345,22 +368,25 @@ def fig_cv2_vs_mean(t, a, out, made):
         s = d[(d["channel"] == ch) & (d["role"] == "sample")]
         for _, r in s.iterrows():
             gi = groups.index(r["group"])
-            col = plots._color(r["promoter"], a)
+            edge, face = _clone_style(ch, r["promoter"], r["clone"], a)
             ax.scatter(r["mean"], r["cv2"], s=26, marker=GROUP_MARKERS[gi % len(GROUP_MARKERS)],
-                       color=_mfc(col, r["n"], a), edgecolors=col, linewidths=1.1, zorder=3)
+                       color=face, edgecolors=edge, linewidths=1.1, zorder=3)
+            if np.isfinite(r["cv2"]):
+                _few_cells(ax, r["mean"], r["cv2"], r["n"], a)
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("mean fluorescence per cell (counts)")
         ax.set_ylabel("CV²")
         ax.set_title(f"Noise vs expression, {CH[ch]}")
-    handles = [Line2D([], [], marker="o", ls="", color=plots._color(p, a), label=p) for p in _promoter_order(a)]
+    handles = _style_key(a, chans[0])
     handles += [Line2D([], [], marker=GROUP_MARKERS[i % len(GROUP_MARKERS)], ls="", color="#666666", mfc="#666666",
                        label=g) for i, g in enumerate(groups)]
     handles += [Line2D([], [], marker="o", ls="", color=a["colors"]["control"], label="control strains")]
     axes[-1].legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=7)
-    plots._caption(fig, "Each coloured point is one clone (colour = promoter, shape = group; hollow = fewer than "
-                        f"{a['min_cells_per_clone']} cells); grey = control strains. Noise falls as expression rises, "
-                        "so compare promoters against this trend rather than directly.")
+    plots._caption(fig, "Each coloured point is one clone (green or red by reporter, darker = clone 2; filled = "
+                        f"{a['promoter_test']}, hollow = {a['promoter_reference']}; shape = group; n written next to "
+                        f"clones with fewer than {a['min_cells_per_clone']} cells); grey = control strains. Noise falls "
+                        "as expression rises, so compare promoters against this trend rather than directly.")
     fig.tight_layout()
     plots._save(fig, out, "compare_cv2_vs_mean", a["figure_dpi"], made)
 
@@ -480,9 +506,9 @@ def ov_ratio(ax, t, a, chans):
                 continue
             r = p.iloc[0]
             if np.isfinite(r["ratio"]):
+                col = plots.REPORTER_COLOUR[ch]
                 _err(ax, x, r["ratio"], r["ci_low"], r["ci_high"], fmt=CH_MARK[ch], ms=5,
-                     color=a["colors"]["test"], mfc=a["colors"]["test"] if m == "mean" else "white",
-                     elinewidth=1.1, zorder=3)
+                     color=col, mfc=col if m == "mean" else "white", elinewidth=1.1, zorder=3)
             elif "not expressing" in r["status"]:
                 ax.scatter(x, 0.03, marker="v", s=18, color=NE_COLOR, zorder=3)
             else:
@@ -492,7 +518,7 @@ def ov_ratio(ax, t, a, chans):
     ax.set_ylim(bottom=0)
     ax.set_ylabel(f"{a['promoter_test']} / {a['promoter_reference']}")
     ax.grid(axis="x", visible=False)
-    h = [Line2D([], [], marker=CH_MARK[ch], ls="", color="#666666", label=ch) for ch in chans]
+    h = [Line2D([], [], marker=CH_MARK[ch], ls="", color=plots.REPORTER_COLOUR[ch], label=ch) for ch in chans]
     h += [Line2D([], [], marker="o", ls="", color="#666666", label="raw"),
           Line2D([], [], marker="o", ls="", color="#666666", mfc="white", label="BFP-norm."),
           Line2D([], [], marker="x", ls="", color="#191919", label="clones disagree"),
@@ -514,9 +540,11 @@ def ov_cv2(ax, t, a, ch, letter):
     ax.scatter(c["mean"], c["cv2"], s=10, color=a["colors"]["control"], zorder=2)
     s = d[d["role"] == "sample"]
     for _, r in s.iterrows():
-        col = plots._color(r["promoter"], a)
+        edge, face = _clone_style(ch, r["promoter"], r["clone"], a)
         ax.scatter(r["mean"], r["cv2"], s=20, marker=GROUP_MARKERS[groups.index(r["group"]) % len(GROUP_MARKERS)],
-                   color=_mfc(col, r["n"], a), edgecolors=col, linewidths=1, zorder=3)
+                   color=face, edgecolors=edge, linewidths=1, zorder=3)
+        if np.isfinite(r["cv2"]):
+            _few_cells(ax, r["mean"], r["cv2"], r["n"], a)
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel("mean per cell (counts)")
@@ -539,9 +567,11 @@ def ov_localisation(ax, t, a, chans):
         d = s[s["group"] == g].sort_values(["channel", "o", "clone"]).reset_index(drop=True)
         for k, (_, r) in enumerate(d.iterrows()):
             x = gi - 0.36 + 0.72 * (k + 0.5) / max(len(d), 1)
-            col = plots._color(r["construct"].split("_")[0], a)
+            edge, face = _clone_style(r["channel"], r["construct"].split("_")[0], r["clone"], a)
             _err(ax, x, r["nuc_fraction_median"], r["ci_low"], r["ci_high"], fmt=CH_MARK[r["channel"]], ms=3.8,
-                 color=col, mfc=_mfc(col, r["n"], a), elinewidth=0.8)
+                 color=edge, mfc=face, elinewidth=0.8)
+            if np.isfinite(r["nuc_fraction_median"]):
+                _few_cells(ax, x, r["nuc_fraction_median"], r["n"], a)
     allref = loc[loc["role"] != "sample"]
     nuc_all = allref.loc[allref["expected_localisation"] == "nucleus", "nuc_fraction_median"]
     if len(nuc_all):
@@ -549,7 +579,7 @@ def ov_localisation(ax, t, a, chans):
     ax.set_xticks(range(len(groups)), groups)
     ax.set_ylabel("nuclear fraction (median)")
     ax.grid(axis="x", visible=False)
-    h = [Line2D([], [], marker=CH_MARK[ch], ls="", color="#666666", label=f"{ch} clone") for ch in chans]
+    h = [Line2D([], [], marker=CH_MARK[ch], ls="", color=plots.REPORTER_COLOUR[ch], label=f"{ch} clone") for ch in chans]
     h += [plt.Rectangle((0, 0), 1, 1, color=a["colors"]["control"], alpha=0.3, label="nuclear refs (range)"),
           Line2D([], [], color="#666666", ls=(0, (4, 2)), label="top non-nuclear ref, green"),
           Line2D([], [], color="#666666", ls=(0, (1, 2)), label="top non-nuclear ref, red")]
@@ -573,18 +603,20 @@ def fig_overview(t, a, out, made):
     ov_localisation(fig.add_subplot(gs[1, 2]), t, a, chans)
     st = t["expression_status"]
     ne = st[~st["expressing"]]
-    key = ([Line2D([], [], marker="s", ls="", ms=7, color=plots._color(p, a), alpha=0.6, label=p)
-            for p in _promoter_order(a)]
-           + [Line2D([], [], marker=MARKERS[k], ls="", color="#666666", label=f"clone {k + 1} (B, C)") for k in range(2)]
+    key = ([Line2D([], [], marker="s", ls="", ms=7, color=plots.REPORTER_COLOUR[ch], label=f"{ch} reporter")
+            for ch in chans]
+           + [Line2D([], [], marker="o", ls="", color="#666666", label=f"{a['promoter_test']} (filled, B-F)"),
+              Line2D([], [], marker="o", ls="", color="#666666", mfc="white",
+                     label=f"{a['promoter_reference']} (hollow, B-F)")]
            + [Line2D([], [], marker=GROUP_MARKERS[i % len(GROUP_MARKERS)], ls="", color="#666666",
                      label=f"{g} (D, E)") for i, g in enumerate(groups)]
            + [Line2D([], [], marker="o", ls="", color=a["colors"]["control"], label="control strains"),
-              Line2D([], [], marker="o", ls="", color="#666666", mfc="white",
-                     label=f"hollow: < {a['min_cells_per_clone']} cells"),
               Line2D([], [], marker="x", ls="", color=NE_COLOR, label="n.e.: not expressing")])
     fig.legend(handles=key, loc="upper center", ncol=len(key), fontsize=7, bbox_to_anchor=(0.5, 1.0))
     fig.text(0.01, 0.005,
-             "All values: mean or median with 95% bootstrap CI, cells resampled within clone. Colour = promoter. "
+             "All values: mean or median with 95% bootstrap CI, cells resampled within clone. Colour = reporter "
+             f"(green / red), darker = clone 2; B-F: filled = {a['promoter_test']}, hollow = {a['promoter_reference']}; "
+             f"n written next to clones with fewer than {a['min_cells_per_clone']} cells. "
              "A: pooled ratio only where all four clones express (grey triangle otherwise) and agree (x otherwise). B-C: counts are not comparable "
              "between green and red. D-E: weaker expression alone raises CV². F: nucleus estimated from the reporter "
              "itself (no nuclear marker), so read clones against the reference ranges, not as absolute fractions. "

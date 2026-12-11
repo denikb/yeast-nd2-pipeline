@@ -53,7 +53,8 @@ FIGURES = [
      "Spread of every clone (CV, as %) against its mean brightness, log axis, with the control strains in "
      "grey. Dimmer strains tend to vary more, so compare promoters at similar brightness."),
     ("cv2_vs_mean", "Noise vs expression level",
-     "CV² against mean expression for every clone (coloured) and control strain (grey). "
+     "CV² against mean expression for every clone (green or red, clone 2 darker; circle = synthetic, "
+     "square = TEF) and control strain (grey). "
      "Noise falls as expression rises, so a weaker promoter is expected to look noisier; "
      "compare promoters against this trend, not directly."),
     ("reference_strains", "Constructs vs the intensity ladder",
@@ -354,7 +355,8 @@ COMPARE_FIGURES = [
      "A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey triangle where "
      "a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, "
      "one colour per panel because green and red counts are not comparable. D-E: noise against "
-     "expression level. F: nuclear fraction of every clone against the reference strains."),
+     "expression level. F: nuclear fraction of every clone against the reference strains. B-F: green "
+     "or red by reporter, clone 2 darker, synthetic filled, TEF hollow."),
     ("compare_promoter_strength", "Synthetic / TEF1 per group",
      "Synthetic as % of TEF1 in each group and colour, raw and ÷ TagBFP. Bar = pooled ratio with 95% CI, "
      "only where all four clones express and the clones agree; a line without a bar spans the "
@@ -368,7 +370,8 @@ COMPARE_FIGURES = [
      "Spread of every clone (CV, as %) against its mean brightness, log axis, one row per group, with the "
      "control strains in grey. Dimmer strains tend to vary more, so compare promoters at similar brightness."),
     ("compare_cv2_vs_mean", "Noise vs expression level",
-     "Every clone (colour = promoter, shape = group) and the control strains (grey). Noise falls as "
+     "Every clone (green or red, clone 2 darker; synthetic filled, TEF hollow; shape = group) and the "
+     "control strains (grey). Noise falls as "
      "expression rises, so compare promoters against this trend."),
     ("compare_reference_strains", "Constructs vs the intensity ladder",
      "Mean total (integrated) fluorescence per cell of every clone next to the ladder strains (grey), "

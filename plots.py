@@ -33,6 +33,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib.colors import to_hex, to_rgb  # noqa: E402
 
 import analyse  # noqa: E402
 import samples  # noqa: E402
@@ -40,6 +41,7 @@ import samples  # noqa: E402
 CH_TITLE = {"green": "green channel (mNeonGreen)", "red": "red channel (mScarlet-I)"}
 LINESTYLES = ["-", "--", ":", "-."]
 MARKERS = ["o", "s", "^", "D"]
+REPORTER_COLOUR = {"green": "#008a17", "red": "#ec4647"}   # green / red constructs (dataviz palette)
 
 
 def _style() -> None:
@@ -57,6 +59,12 @@ def _color(promoter: str, a: dict) -> str:
     c = a["colors"]
     return (c["test"] if promoter == a["promoter_test"]
             else c["reference"] if promoter == a["promoter_reference"] else c["accent"])
+
+
+def _reporter_color(ch: str, clone="1") -> str:
+    """A clone's colour by its reporter, as on the results pages: green or red, clone 2 darker."""
+    base = REPORTER_COLOUR.get(ch, "#666666")
+    return to_hex([c * 0.6 for c in to_rgb(base)]) if str(clone).removesuffix(".0") == "2" else base
 
 
 def _save(fig, figdir: Path, name: str, dpi: int, made: list[Path]) -> None:
@@ -200,8 +208,8 @@ def fig_cv2_vs_mean(noise, a, figdir, made, tag):
         k_ctrl = 0
         for _, r in dc.iterrows():
             is_s = r["role"] == "sample"
-            col = _color(r["promoter"], a) if is_s else a["colors"]["control"]
-            mk = MARKERS[(int(r["clone"]) - 1) % 4] if is_s and str(r["clone"]).isdigit() else "o"
+            col = _reporter_color(ch, r["clone"]) if is_s else a["colors"]["control"]
+            mk = ("o" if r["promoter"] == a["promoter_test"] else "s") if is_s else "o"
             ax.errorbar(r["mean"], r["cv2"],
                         yerr=[[max(r["cv2"] - r["cv2_ci_low"], 0)], [max(r["cv2_ci_high"] - r["cv2"], 0)]],
                         fmt=mk, ms=6 if is_s else 4.5, color=col, elinewidth=1, capsize=0,
@@ -217,8 +225,9 @@ def fig_cv2_vs_mean(noise, a, figdir, made, tag):
         ax.set_xlabel("mean fluorescence per cell (counts)")
         ax.set_ylabel("CV²")
         ax.set_title(f"Noise vs expression, {CH_TITLE[ch]}")
-    _caption(fig, "Each point a clone (colour, see legend) or control strain (grey, labelled); 95% bootstrap CI on CV². "
-                  "Noise falls as expression rises, so compare promoters at similar expression.")
+    _caption(fig, f"Each point a clone (green or red by reporter, darker = clone 2; circle = {a['promoter_test']}, "
+                  f"square = {a['promoter_reference']}; see legend) or control strain (grey, labelled); 95% bootstrap "
+                  "CI on CV². Noise falls as expression rises, so compare promoters at similar expression.")
     fig.tight_layout()
     _save(fig, figdir, f"cv2_vs_mean{tag}", a["figure_dpi"], made)
 

@@ -30,7 +30,7 @@ Synthetic / TEF1 expression (raw, pooled clones, 95% CI):
 | Objects segmented / passing filters | 60980 / 38181 |
 | Validation (held-out fields) | **passed** (0 failed, 0 unresolved, 3 report-only checks not met; reference strains with no usable cells: SNQ2-mSc) |
 | Pipeline code fingerprint | `caaa6e8b1ad49555` |
-| Repository commit when this page was built | `9ac26f1` |
+| Repository commit when this page was built | `477127d` |
 | cells.csv SHA-256 | `f05608fcdf66af2a…` |
 
 ## 1. Synthetic promoter vs TEF1, per group
@@ -406,7 +406,7 @@ Synthetic / TEF1 per group, then brightness, spread and nuclear share of every c
 
 ![Overview, detailed](results_all/figures/overview.png)
 
-A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey triangle where a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, one colour per panel because green and red counts are not comparable. D-E: noise against expression level. F: nuclear fraction of every clone against the reference strains.
+A: synthetic / TEF1 per group (unitless; raw filled, BFP-normalised open; a grey triangle where a clone does not express, x where clones disagree). B-C: mean per cell of every clone, log axis, one colour per panel because green and red counts are not comparable. D-E: noise against expression level. F: nuclear fraction of every clone against the reference strains. B-F: green or red by reporter, clone 2 darker, synthetic filled, TEF hollow.
 
 ### Synthetic / TEF1 per group
 
@@ -436,7 +436,7 @@ Spread of every clone (CV, as %) against its mean brightness, log axis, one row 
 
 ![Noise vs expression level](results_all/figures/compare_cv2_vs_mean.png)
 
-Every clone (colour = promoter, shape = group) and the control strains (grey). Noise falls as expression rises, so compare promoters against this trend.
+Every clone (green or red, clone 2 darker; synthetic filled, TEF hollow; shape = group) and the control strains (grey). Noise falls as expression rises, so compare promoters against this trend.
 
 ### Constructs vs the intensity ladder
 

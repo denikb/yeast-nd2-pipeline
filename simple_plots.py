@@ -32,7 +32,7 @@ TEXT, MUTED, GREY, WHISKER = "#191919", "#555555", "#9a9a9a", "#333333"
 NOTE_BOX = dict(boxstyle="round,pad=0.25", fc="#f2f2f2", ec="none")
 CHANS = ("green", "red")
 CH_NAME = {"green": "green reporter (mNeonGreen)", "red": "red reporter (mScarlet-I)"}
-REPORTER_COLOUR = {"green": "#008a17", "red": "#ec4647"}
+REPORTER_COLOUR = plots.REPORTER_COLOUR
 FONTS = {"font.size": 9.5, "axes.titlesize": 10.5, "axes.labelsize": 9.5,
          "xtick.labelsize": 8.5, "ytick.labelsize": 8.5}
 XPOS = [0.0, 1.0, 2.6, 3.6]                  # test clone 1, 2 | gap | reference clone 1, 2
